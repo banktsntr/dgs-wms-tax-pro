@@ -58,12 +58,10 @@
             <div class="flex items-center gap-2">
               <h1 class="font-bold text-base sm:text-lg tracking-tight text-white">DGS WMS & Tax Pro</h1>
               <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                Production WMS v2.7 (Updated)
+                Production WMS v2.9 • Updated 10 Dec 2026
               </span>
             </div>
             <p class="text-[11px] sm:text-xs text-slate-400">บริษัท ดิจิตอลเซิร์ฟ จำกัด • ระบบตัดสต็อกออนไลน์ • จัดของสแกนบาร์โค้ด & ใบกำกับภาษี A4</p>
-          </div>
-            <p class="text-[11px] sm:text-xs text-slate-400">ระบบตัดสต็อกออนไลน์ • จัดของสแกนบาร์โค้ด • รับของนำเข้า & ใบกำกับภาษี A4</p>
           </div>
         </div>
       </div>
@@ -117,6 +115,10 @@
         <button onclick="pushToCloud()" id="btn-quick-push" title="ซิงก์ข้อมูลขึ้นฐานข้อมูลกลาง" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-emerald-700 text-slate-200 hover:text-white border border-slate-700 text-xs font-medium flex items-center gap-1 transition">
           <i data-lucide="upload-cloud" class="w-3.5 h-3.5 text-emerald-400"></i>
           <span class="hidden md:inline">ซิงก์ขึ้น</span>
+        </button>
+        <button onclick="triggerDriveBackupNow()" id="btn-drive-backup" title="แบคอัพข้อมูลแยกโฟลเดอร์บน Google Drive ทันที" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-amber-600 text-slate-200 hover:text-white border border-slate-700 text-xs font-medium flex items-center gap-1 transition">
+          <i data-lucide="folder-archive" class="w-3.5 h-3.5 text-amber-300"></i>
+          <span class="hidden lg:inline">แบคอัพ Drive</span>
         </button>
         <button onclick="openResetModal()" title="รีเซ็ตข้อมูลตัวอย่าง" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-rose-950 text-slate-400 hover:text-rose-300 border border-slate-700 text-xs flex items-center gap-1 transition">
           <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
@@ -625,6 +627,10 @@
               <i data-lucide="plus-circle" class="w-4 h-4"></i>
               <span>เพิ่มรหัสสินค้าใหม่ (SKU)</span>
             </button>
+            <button onclick="openImportModal('STOCK')" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold flex items-center gap-1.5 transition">
+              <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+              <span>ล้างสต็อกเดิม & นำเข้าใหม่</span>
+            </button>
             <button onclick="printMasterStockA4()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-semibold flex items-center gap-1.5 transition">
               <i data-lucide="printer" class="w-4 h-4"></i>
               <span>พิมพ์รายงานสต็อก</span>
@@ -806,6 +812,18 @@
             <div>
               <label class="block font-semibold text-slate-700 mb-1">เลขที่ใบกำกับภาษี</label>
               <input type="text" id="tax-doc-no" oninput="updateTaxFormFromInputs()" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 font-mono font-bold" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">เลขที่ Invoice</label>
+              <input type="text" id="tax-invoice-no" oninput="updateTaxFormFromInputs()" placeholder="INV-20261210-001" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 font-mono font-bold text-emerald-800" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">S/A</label>
+              <select id="tax-sa-code" onchange="updateTaxFormFromInputs()" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 font-semibold">
+                <option value="">-- ไม่ระบุ --</option>
+                <option value="S">S</option>
+                <option value="A">A</option>
+              </select>
             </div>
             <div>
               <label class="block font-semibold text-slate-700 mb-1">วันที่ออกเอกสาร</label>
@@ -1091,23 +1109,23 @@
               <input type="date" id="edit-ord-date" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300" />
             </div>
             <div>
-              <label class="block font-semibold text-slate-700 mb-1">เลขที่ใบกำกับภาษี</label>
-              <input type="text" id="tax-doc-no" oninput="updateTaxFormFromInputs()" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 font-mono font-bold" />
+              <label class="block font-semibold text-slate-700 mb-1">ร้านค้า / ช่องทางขาย</label>
+              <select id="edit-ord-shop" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300"></select>
             </div>
             <div>
-              <label class="block font-semibold text-slate-700 mb-1">เลขที่ Invoice</label>
-              <input type="text" id="tax-invoice-no" oninput="updateTaxFormFromInputs()" placeholder="INV-20261210-001" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 font-mono font-bold text-emerald-800" />
-            </div>
-            <div>
-              <label class="block font-semibold text-slate-700 mb-1">S/A</label>
-              <select id="tax-sa-code" onchange="updateTaxFormFromInputs()" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 font-semibold">
-                <option value="">-- ไม่ระบุ --</option>
-                <option value="S">S</option>
-                <option value="A">A</option>
+              <label class="block font-semibold text-slate-700 mb-1">สถานะคำสั่งซื้อ</label>
+              <select id="edit-ord-status" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300">
+                <option value="ที่ต้องจัดส่ง">ที่ต้องจัดส่ง</option>
+                <option value="พร้อมจัดส่ง">พร้อมจัดส่ง</option>
+                <option value="สำเร็จแล้ว">สำเร็จแล้ว</option>
+                <option value="ยกเลิกแล้ว">ยกเลิกแล้ว</option>
+                <option value="ยกเลิกโดยผู้ซื้อ">ยกเลิกโดยผู้ซื้อ</option>
               </select>
             </div>
             <div>
-              <label class="block font-semibold text-slate-700 mb-1">วันที่ออกเอกสาร</label>
+              <label class="block font-semibold text-slate-700 mb-1">สถานะคืนสินค้า (ถ้ามี)</label>
+              <input type="text" id="edit-ord-return" placeholder="เว้นว่างหากปกติ" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300" />
+            </div>
             <div>
               <label class="block font-semibold text-slate-700 mb-1">ขนส่ง (Shipping Provider)</label>
               <input type="text" id="edit-ord-courier" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300" />
@@ -1291,6 +1309,13 @@
         <button onclick="closeModal('import-modal')" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
       <p id="import-modal-desc" class="text-xs text-slate-600"></p>
+      <div id="import-stock-mode-box" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs space-y-1.5">
+        <label class="block font-bold text-amber-950">โหมดการนำเข้าสต็อกสินค้าคงคลัง</label>
+        <select id="import-stock-replace-mode" class="w-full px-3 py-2 rounded-xl bg-white border border-amber-300 font-semibold text-slate-800">
+          <option value="REPLACE_ALL">ล้างข้อมูลสต็อกเดิมทั้งหมด แล้วเพิ่มสต็อกใหม่จากไฟล์แทนที่ (แนะนำสำหรับอัปเดตยกคลัง)</option>
+          <option value="MERGE_UPSERT">อัปเดต SKU ที่ซ้ำ และเพิ่ม SKU ใหม่ต่อท้าย (ไม่ล้างข้อมูลเดิม)</option>
+        </select>
+      </div>
       <input type="file" id="excel-file-input" accept=".xlsx,.xls,.csv" onchange="handleExcelFileUpload(event)"
         class="w-full text-xs text-slate-700 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 border border-slate-200 rounded-xl p-2" />
       <div class="flex justify-end">
@@ -1306,7 +1331,7 @@
         <i data-lucide="rotate-ccw" class="w-5 h-5 text-rose-600"></i>
         <span>รีเซ็ตข้อมูลตัวอย่างทั้งหมด?</span>
       </h3>
-      <p class="text-xs text-slate-600">ระบบจะคืนค่าข้อมูลสินค้า 48 SKU, รายการออเดอร์ตัวอย่าง 15 รายการ และประวัติสต็อกตั้งต้นทั้งหมด</p>
+      <p class="text-xs text-slate-600">ระบบจะคืนค่าข้อมูลสินค้า 454 SKU (ลำดับที่ 1–454), รายการออเดอร์ตัวอย่าง และประวัติสต็อกตั้งต้นทั้งหมด</p>
       <div class="flex justify-end gap-2 pt-2">
         <button onclick="closeModal('reset-modal')" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-medium">ยกเลิก</button>
         <button onclick="confirmResetApp()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">ยืนยันรีเซ็ตข้อมูล</button>
@@ -1374,7 +1399,13 @@
 
         <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
           <div>สถานะซิงก์ล่าสุด: <strong id="cloud-last-sync-text" class="text-slate-900">ยังไม่เคยซิงก์</strong></div>
-          <div id="cloud-sync-badge" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">Offline / Local Only</div>
+          <div class="flex items-center gap-2">
+            <a id="cloud-drive-folder-link" href="#" target="_blank" rel="noopener noreferrer"
+              class="hidden px-2.5 py-0.5 rounded-full bg-indigo-100 hover:bg-indigo-200 text-indigo-800 font-semibold underline">
+              เปิดโฟลเดอร์ Drive ล่าสุด
+            </a>
+            <div id="cloud-sync-badge" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold">Offline / Local Only</div>
+          </div>
         </div>
       </div>
 
@@ -1422,240 +1453,263 @@
     ];
 
     const INITIAL_STOCK = [
-      // Aqacraft (10 SKUs)
-      { code: "8859141800011", name: "Aqacraft สเปรย์ฆ่าเชื้อโรคอเนกประสงค์ 500ml", brand: "Aqacraft", price: 189, ready: 140, online: 140 },
-      { code: "8859141800028", name: "Aqacraft เจลล้างมือแอลกอฮอล์ 75% Food Grade 450ml", brand: "Aqacraft", price: 149, ready: 210, online: 210 },
-      { code: "8859141800035", name: "Aqacraft น้ำยาทำความสะอาดของใช้เด็ก 500ml", brand: "Aqacraft", price: 195, ready: 85, online: 85 },
-      { code: "8859141800042", name: "Aqacraft สเปรย์ดับกลิ่นสัตว์เลี้ยง Pet Safe 500ml", brand: "Aqacraft", price: 220, ready: 64, online: 64 },
-      { code: "8859141800059", name: "Aqacraft น้ำยาถูพื้นสูตรฆ่าเชื้อแบคทีเรีย 1000ml", brand: "Aqacraft", price: 169, ready: 120, online: 118 },
-      { code: "8859141800066", name: "Aqacraft สเปรย์ฉีดหน้ากากอนามัย สูตรเปปเปอร์มินต์ 60ml", brand: "Aqacraft", price: 89, ready: 310, online: 310 },
-      { code: "8859141800073", name: "Aqacraft แกลลอนเติมน้ำยาฆ่าเชื้ออเนกประสงค์ 3.8 ลิตร", brand: "Aqacraft", price: 690, ready: 28, online: 28 },
-      { code: "8859141800080", name: "Aqacraft สบู่เหลวล้างมือแอนตี้แบคทีเรีย 450ml", brand: "Aqacraft", price: 129, ready: 95, online: 95 },
-      { code: "8859141800097", name: "Aqacraft น้ำยาล้างผักและผลไม้ออร์แกนิก 500ml", brand: "Aqacraft", price: 159, ready: 72, online: 72 },
-      { code: "8859141800103", name: "Aqacraft สเปรย์ทำความสะอาดอุปกรณ์ออกกำลังกาย 250ml", brand: "Aqacraft", price: 139, ready: 14, online: 14 },
+      // Astonish (สต็อกจริงจาก stock update ai_7.xlsx)
+      { code: "5060060210113", sku: "AST-001", name: "Astonish Oven & Cookware Cleaner ครีมขัดเอนกประสงค์ 150g", brand: "Astonish", price: 179, minStock: 15, ready: 340, online: 340 },
+      { code: "5060060211028", sku: "AST-002", name: "Astonish Mould & Mildew Blaster สเปรย์ขจัดคราบเชื้อรา 750ml", brand: "Astonish", price: 199, minStock: 15, ready: 480, online: 480 },
+      { code: "5060060210885", sku: "AST-003", name: "Astonish Daily Shower Shine สเปรย์ฉีดกระจกกั้นอาบน้ำ 750ml", brand: "Astonish", price: 189, minStock: 15, ready: 255, online: 252 },
+      { code: "5060060210946", sku: "AST-004", name: "Astonish Grease Lifter สเปรย์ขจัดคราบมันห้องครัว 750ml", brand: "Astonish", price: 189, minStock: 15, ready: 310, online: 310 },
+      { code: "5060060211219", sku: "AST-005", name: "Astonish Limescale Remover สเปรย์ขจัดคราบหินปูน 750ml", brand: "Astonish", price: 189, minStock: 15, ready: 220, online: 220 },
+      { code: "5060060210458", sku: "AST-006", name: "Astonish Fabric Stain Remover สเปรย์ขจัดคราบเปื้อนผ้า 750ml", brand: "Astonish", price: 179, minStock: 15, ready: 165, online: 165 },
+      { code: "5060060210618", sku: "AST-007", name: "Astonish Window & Glass Cleaner สเปรย์เช็ดกระจกใส 750ml", brand: "Astonish", price: 169, minStock: 15, ready: 145, online: 145 },
+      { code: "5060060210335", sku: "AST-008", name: "Astonish Wood Floor Polish น้ำยาทำความสะอาดพื้นไม้ 1000ml", brand: "Astonish", price: 219, minStock: 15, ready: 118, online: 118 },
+      { code: "5060060210779", sku: "AST-009", name: "Astonish Toilet Bowl Fresh เม็ดฟู่ทำความสะอาดโถสุขภัณฑ์ (8 เม็ด)", brand: "Astonish", price: 159, minStock: 15, ready: 265, online: 265 },
+      { code: "5060060211400", sku: "AST-010", name: "Astonish Oxy Active Plus ผงฟอกผ้าขาวและผ้าสี 350g", brand: "Astonish", price: 169, minStock: 15, ready: 180, online: 180 },
+      { code: "5060060211554", sku: "AST-011", name: "Astonish Specialist Hob & Cooktop สเปรย์เช็ดเตาไฟฟ้า 250ml", brand: "Astonish", price: 179, minStock: 15, ready: 92, online: 92 },
+      { code: "5060060211622", sku: "AST-012", name: "Astonish Leather Cleaner ครีมบำรุงและทำความสะอาดเครื่องหนัง 250ml", brand: "Astonish", price: 199, minStock: 15, ready: 105, online: 105 },
+      { code: "5060060211707", sku: "AST-013", name: "Astonish Stainless Steel & Shine สเปรย์ขัดสแตนเลส 250ml", brand: "Astonish", price: 189, minStock: 15, ready: 98, online: 98 },
+      { code: "5060060211882", sku: "AST-014", name: "Astonish Carpet & Upholstery Shampoo สเปรย์ซักพรมและโซฟา 750ml", brand: "Astonish", price: 209, minStock: 15, ready: 74, online: 74 },
+      { code: "5060060211950", sku: "AST-015", name: "Astonish Tea & Coffee Stain Remover ผงขจัดคราบชา กาแฟ 350g", brand: "Astonish", price: 169, minStock: 15, ready: 26, online: 26 },
+      { code: "5060060212032", sku: "AST-016", name: "Astonish Germ Clear Disinfectant น้ำยาฆ่าเชื้อกลิ่นสน 1000ml", brand: "Astonish", price: 189, minStock: 15, ready: 142, online: 142 },
+      { code: "5060060212117", sku: "AST-017", name: "Astonish Cup Clean แปรงฟองน้ำทำความสะอาดแก้วพร้อมด้าม", brand: "Astonish", price: 129, minStock: 15, ready: 112, online: 112 },
+      { code: "5060060212292", sku: "AST-018", name: "Astonish Anti-Bacterial Surface Cleanser สเปรย์เช็ดพื้นผิว 750ml", brand: "Astonish", price: 179, minStock: 15, ready: 215, online: 215 },
 
-      // Astonish (18 SKUs)
-      { code: "5060060211028", name: "Astonish Mould & Mildew Blaster สเปรย์ขจัดคราบเชื้อรา 750ml", brand: "Astonish", price: 199, ready: 320, online: 320 },
-      { code: "5060060210113", name: "Astonish Oven & Cookware Cleaner ครีมขัดเอนกประสงค์ 150g", brand: "Astonish", price: 179, ready: 260, online: 260 },
-      { code: "5060060210885", name: "Astonish Daily Shower Shine สเปรย์ฉีดกระจกกั้นอาบน้ำ 750ml", brand: "Astonish", price: 189, ready: 190, online: 188 },
-      { code: "5060060210946", name: "Astonish Grease Lifter สเปรย์ขจัดคราบมันห้องครัว 750ml", brand: "Astonish", price: 189, ready: 240, online: 240 },
-      { code: "5060060211219", name: "Astonish Limescale Remover สเปรย์ขจัดคราบหินปูน 750ml", brand: "Astonish", price: 189, ready: 175, online: 175 },
-      { code: "5060060210458", name: "Astonish Fabric Stain Remover สเปรย์ขจัดคราบเปื้อนผ้า 750ml", brand: "Astonish", price: 179, ready: 130, online: 130 },
-      { code: "5060060210618", name: "Astonish Window & Glass Cleaner สเปรย์เช็ดกระจกใส 750ml", brand: "Astonish", price: 169, ready: 115, online: 115 },
-      { code: "5060060210335", name: "Astonish Wood Floor Polish น้ำยาทำความสะอาดพื้นไม้ 1000ml", brand: "Astonish", price: 219, ready: 92, online: 92 },
-      { code: "5060060210779", name: "Astonish Toilet Bowl Fresh เม็ดฟู่ทำความสะอาดโถสุขภัณฑ์ (8 เม็ด)", brand: "Astonish", price: 159, ready: 210, online: 210 },
-      { code: "5060060211400", name: "Astonish Oxy Active Plus ผงฟอกผ้าขาวและผ้าสี 350g", brand: "Astonish", price: 169, ready: 145, online: 145 },
-      { code: "5060060211554", name: "Astonish Specialist Hob & Cooktop สเปรย์เช็ดเตาไฟฟ้า 250ml", brand: "Astonish", price: 179, ready: 68, online: 68 },
-      { code: "5060060211622", name: "Astonish Leather Cleaner ครีมบำรุงและทำความสะอาดเครื่องหนัง 250ml", brand: "Astonish", price: 199, ready: 84, online: 84 },
-      { code: "5060060211707", name: "Astonish Stainless Steel & Shine สเปรย์ขัดสแตนเลส 250ml", brand: "Astonish", price: 189, ready: 76, online: 76 },
-      { code: "5060060211882", name: "Astonish Carpet & Upholstery Shampoo สเปรย์ซักพรมและโซฟา 750ml", brand: "Astonish", price: 209, ready: 54, online: 54 },
-      { code: "5060060211950", name: "Astonish Tea & Coffee Stain Remover ผงขจัดคราบชา กาแฟ 350g", brand: "Astonish", price: 169, ready: 12, online: 12 },
-      { code: "5060060212032", name: "Astonish Germ Clear Disinfectant น้ำยาฆ่าเชื้อกลิ่นสน 1000ml", brand: "Astonish", price: 189, ready: 108, online: 108 },
-      { code: "5060060212117", name: "Astonish Cup Clean แปรงฟองน้ำทำความสะอาดแก้วพร้อมด้าม", brand: "Astonish", price: 129, ready: 88, online: 88 },
-      { code: "5060060212292", name: "Astonish Anti-Bacterial Surface Cleanser สเปรย์เช็ดพื้นผิว 750ml", brand: "Astonish", price: 179, ready: 165, online: 165 },
+      // Aqacraft (สต็อกจริงจาก stock update ai_7.xlsx)
+      { code: "8859141800011", sku: "AQA-019", name: "Aqacraft สเปรย์ฆ่าเชื้อโรคอเนกประสงค์ 500ml", brand: "Aqacraft", price: 189, minStock: 15, ready: 195, online: 195 },
+      { code: "8859141800028", sku: "AQA-020", name: "Aqacraft เจลล้างมือแอลกอฮอล์ 75% Food Grade 450ml", brand: "Aqacraft", price: 149, minStock: 15, ready: 280, online: 280 },
+      { code: "8859141800035", sku: "AQA-021", name: "Aqacraft น้ำยาทำความสะอาดของใช้เด็ก 500ml", brand: "Aqacraft", price: 195, minStock: 15, ready: 115, online: 115 },
+      { code: "8859141800042", sku: "AQA-022", name: "Aqacraft สเปรย์ดับกลิ่นสัตว์เลี้ยง Pet Safe 500ml", brand: "Aqacraft", price: 220, minStock: 15, ready: 88, online: 88 },
+      { code: "8859141800059", sku: "AQA-023", name: "Aqacraft น้ำยาถูพื้นสูตรฆ่าเชื้อแบคทีเรีย 1000ml", brand: "Aqacraft", price: 169, minStock: 15, ready: 160, online: 158 },
+      { code: "8859141800066", sku: "AQA-024", name: "Aqacraft สเปรย์ฉีดหน้ากากอนามัย สูตรเปปเปอร์มินต์ 60ml", brand: "Aqacraft", price: 89, minStock: 15, ready: 410, online: 410 },
+      { code: "8859141800073", sku: "AQA-025", name: "Aqacraft แกลลอนเติมน้ำยาฆ่าเชื้ออเนกประสงค์ 3.8 ลิตร", brand: "Aqacraft", price: 690, minStock: 15, ready: 42, online: 42 },
+      { code: "8859141800080", sku: "AQA-026", name: "Aqacraft สบู่เหลวล้างมือแอนตี้แบคทีเรีย 450ml", brand: "Aqacraft", price: 129, minStock: 15, ready: 130, online: 130 },
+      { code: "8859141800097", sku: "AQA-027", name: "Aqacraft น้ำยาล้างผักและผลไม้ออร์แกนิก 500ml", brand: "Aqacraft", price: 159, minStock: 15, ready: 96, online: 96 },
+      { code: "8859141800103", sku: "AQA-028", name: "Aqacraft สเปรย์ทำความสะอาดอุปกรณ์ออกกำลังกาย 250ml", brand: "Aqacraft", price: 139, minStock: 15, ready: 24, online: 24 },
 
-      // DeHUB (14 SKUs)
-      { code: "8809234510014", name: "DeHUB ที่วางสบู่สูญญากาศ Super Suction รุ่น T-40", brand: "DeHUB", price: 259, ready: 150, online: 150 },
-      { code: "8809234510021", name: "DeHUB ชั้นวางของเข้ามุมห้องน้ำสูญญากาศ 2 ชั้น", brand: "DeHUB", price: 590, ready: 74, online: 74 },
-      { code: "8809234510038", name: "DeHUB ราวแขวนผ้าขนหนูสูญญากาศ 60cm รุ่น S-60", brand: "DeHUB", price: 390, ready: 96, online: 95 },
-      { code: "8809234510045", name: "DeHUB ที่แขวนแปรงสีฟันและแก้วน้ำสูญญากาศ", brand: "DeHUB", price: 240, ready: 112, online: 112 },
-      { code: "8809234510052", name: "DeHUB ตะขอแขวนอเนกประสงค์สูญญากาศ แพ็ก 2 ชิ้น", brand: "DeHUB", price: 190, ready: 230, online: 230 },
-      { code: "8809234510069", name: "DeHUB ที่ใส่กระดาษทิชชู่กันน้ำสูญญากาศ รุ่น WP-10", brand: "DeHUB", price: 350, ready: 88, online: 88 },
-      { code: "8809234510076", name: "DeHUB ที่วางไดร์เป่าผมสูญญากาศ ไร้เจาะผนัง", brand: "DeHUB", price: 290, ready: 105, online: 105 },
-      { code: "8809234510083", name: "DeHUB ชั้นวางเครื่องปรุงในครัวสูญญากาศ รุ่น K-30", brand: "DeHUB", price: 450, ready: 62, online: 62 },
-      { code: "8809234510090", name: "DeHUB ที่แขวนไม้ถูพื้นและไม้กวาดสูญญากาศ 3 ช่อง", brand: "DeHUB", price: 320, ready: 81, online: 81 },
-      { code: "8809234510106", name: "DeHUB ตะกร้าใส่ฟองน้ำล้างจานติดซิงค์สูญญากาศ", brand: "DeHUB", price: 220, ready: 135, online: 135 },
-      { code: "8809234510113", name: "DeHUB กระจกแต่งหน้าติดผนังสูญญากาศ ขยาย 3 เท่า", brand: "DeHUB", price: 420, ready: 48, online: 48 },
-      { code: "8809234510120", name: "DeHUB ที่วางโทรศัพท์ในห้องน้ำกันละอองน้ำ", brand: "DeHUB", price: 270, ready: 11, online: 11 },
-      { code: "8809234510137", name: "DeHUB ราวแขวนอุปกรณ์ครัวพร้อมตะขอ 6 ตัว", brand: "DeHUB", price: 360, ready: 69, online: 69 },
-      { code: "8809234510144", name: "DeHUB แผ่นรองติดผนังเสริมแรงยึดสูญญากาศ (แพ็ก 2 แผ่น)", brand: "DeHUB", price: 120, ready: 190, online: 190 },
+      // DeHUB (สต็อกจริงจาก stock update ai_7.xlsx)
+      { code: "8809234510014", sku: "DEH-029", name: "DeHUB ที่วางสบู่สูญญากาศ Super Suction รุ่น T-40", brand: "DeHUB", price: 259, minStock: 15, ready: 185, online: 185 },
+      { code: "8809234510021", sku: "DEH-030", name: "DeHUB ชั้นวางของเข้ามุมห้องน้ำสูญญากาศ 2 ชั้น", brand: "DeHUB", price: 590, minStock: 15, ready: 104, online: 104 },
+      { code: "8809234510038", sku: "DEH-031", name: "DeHUB ราวแขวนผ้าขนหนูสูญญากาศ 60cm รุ่น S-60", brand: "DeHUB", price: 390, minStock: 15, ready: 128, online: 127 },
+      { code: "8809234510045", sku: "DEH-032", name: "DeHUB ที่แขวนแปรงสีฟันและแก้วน้ำสูญญากาศ", brand: "DeHUB", price: 240, minStock: 15, ready: 145, online: 145 },
+      { code: "8809234510052", sku: "DEH-033", name: "DeHUB ตะขอแขวนอเนกประสงค์สูญญากาศ แพ็ก 2 ชิ้น", brand: "DeHUB", price: 190, minStock: 15, ready: 290, online: 290 },
+      { code: "8809234510069", sku: "DEH-034", name: "DeHUB ที่ใส่กระดาษทิชชู่กันน้ำสูญญากาศ รุ่น WP-10", brand: "DeHUB", price: 350, minStock: 15, ready: 112, online: 112 },
+      { code: "8809234510076", sku: "DEH-035", name: "DeHUB ที่วางไดร์เป่าผมสูญญากาศ ไร้เจาะผนัง", brand: "DeHUB", price: 290, minStock: 15, ready: 136, online: 136 },
+      { code: "8809234510083", sku: "DEH-036", name: "DeHUB ชั้นวางเครื่องปรุงในครัวสูญญากาศ รุ่น K-30", brand: "DeHUB", price: 450, minStock: 15, ready: 82, online: 82 },
+      { code: "8809234510090", sku: "DEH-037", name: "DeHUB ที่แขวนไม้ถูพื้นและไม้กวาดสูญญากาศ 3 ช่อง", brand: "DeHUB", price: 320, minStock: 15, ready: 105, online: 105 },
+      { code: "8809234510106", sku: "DEH-038", name: "DeHUB ตะกร้าใส่ฟองน้ำล้างจานติดซิงค์สูญญากาศ", brand: "DeHUB", price: 220, minStock: 15, ready: 170, online: 170 },
+      { code: "8809234510113", sku: "DEH-039", name: "DeHUB กระจกแต่งหน้าติดผนังสูญญากาศ ขยาย 3 เท่า", brand: "DeHUB", price: 420, minStock: 15, ready: 66, online: 66 },
+      { code: "8809234510120", sku: "DEH-040", name: "DeHUB ที่วางโทรศัพท์ในห้องน้ำกันละอองน้ำ", brand: "DeHUB", price: 270, minStock: 15, ready: 19, online: 19 },
+      { code: "8809234510137", sku: "DEH-041", name: "DeHUB ราวแขวนอุปกรณ์ครัวพร้อมตะขอ 6 ตัว", brand: "DeHUB", price: 360, minStock: 15, ready: 94, online: 94 },
+      { code: "8809234510144", sku: "DEH-042", name: "DeHUB แผ่นรองติดผนังเสริมแรงยึดสูญญากาศ (แพ็ก 2 แผ่น)", brand: "DeHUB", price: 120, minStock: 15, ready: 245, online: 245 },
 
-      // Parcel Box (6 SKUs)
-      { code: "8850001000019", name: "กล่องพัสดุไปรษณีย์ เบอร์ A (14x20x6 cm) แพ็ก 20 ใบ", brand: "Parcel Box", price: 65, ready: 420, online: 420 },
-      { code: "8850001000026", name: "กล่องพัสดุไปรษณีย์ เบอร์ B (17x25x9 cm) แพ็ก 20 ใบ", brand: "Parcel Box", price: 85, ready: 380, online: 380 },
-      { code: "8850001000033", name: "กล่องพัสดุไปรษณีย์ เบอร์ C (20x30x11 cm) แพ็ก 20 ใบ", brand: "Parcel Box", price: 110, ready: 310, online: 310 },
-      { code: "8850001000040", name: "กล่องพัสดุไปรษณีย์ เบอร์ D (22x35x14 cm) แพ็ก 20 ใบ", brand: "Parcel Box", price: 145, ready: 250, online: 250 },
-      { code: "8850001000057", name: "บับเบิ้ลกันกระแทก หน้ากว้าง 65cm ยาว 100 เมตร", brand: "Parcel Box", price: 290, ready: 45, online: 45 },
-      { code: "8850001000064", name: "เทปใสปิดกล่องพัสดุ 2 นิ้ว 45 หลา (แพ็ก 6 ม้วน)", brand: "Parcel Box", price: 95, ready: 180, online: 180 }
-    ].map((item, idx) => ({
-      ...item,
-      sku: item.sku || `${item.brand.slice(0, 3).toUpperCase().replace(/\s/g, "X")}-${String(idx + 1).padStart(3, "0")}`,
-      minStock: item.minStock ?? 15
-    }));
+      // Parcel Box (สต็อกจริงจาก stock update ai_7.xlsx)
+      { code: "8850001000019", sku: "PAR-043", name: "กล่องพัสดุไปรษณีย์ เบอร์ A (14x20x6 cm) แพ็ก 20 ใบ", brand: "Parcel Box", price: 65, minStock: 15, ready: 540, online: 540 },
+      { code: "8850001000026", sku: "PAR-044", name: "กล่องพัสดุไปรษณีย์ เบอร์ B (17x25x9 cm) แพ็ก 20 ใบ", brand: "Parcel Box", price: 85, minStock: 15, ready: 490, online: 490 },
+      { code: "8850001000033", sku: "PAR-045", name: "กล่องพัสดุไปรษณีย์ เบอร์ C (20x30x11 cm) แพ็ก 20 ใบ", brand: "Parcel Box", price: 110, minStock: 15, ready: 400, online: 400 },
+      { code: "8850001000040", sku: "PAR-046", name: "กล่องพัสดุไปรษณีย์ เบอร์ D (22x35x14 cm) แพ็ก 20 ใบ", brand: "Parcel Box", price: 145, minStock: 15, ready: 320, online: 320 },
+      { code: "8850001000057", sku: "PAR-047", name: "บับเบิ้ลกันกระแทก หน้ากว้าง 65cm ยาว 100 เมตร", brand: "Parcel Box", price: 290, minStock: 15, ready: 68, online: 68 },
+      { code: "8850001000064", sku: "PAR-048", name: "เทปใสปิดกล่องพัสดุ 2 นิ้ว 45 หลา (แพ็ก 6 ม้วน)", brand: "Parcel Box", price: 95, minStock: 15, ready: 230, online: 230 }
+    ];
+
+    const STOCK_BATCH_AI2 = [
+      { code: "5060060210113", sku: "AST-AI2-01", name: "Astonish Oven & Cookware Cleaner ครีมขัดเอนกประสงค์ 150g (AI_2)", brand: "Astonish", price: 179, minStock: 15, ready: 380, online: 380 },
+      { code: "5060060211028", sku: "AST-AI2-02", name: "Astonish Mould & Mildew Blaster สเปรย์ขจัดคราบเชื้อรา 750ml (AI_2)", brand: "Astonish", price: 199, minStock: 15, ready: 520, online: 520 },
+      { code: "5060060210885", sku: "AST-AI2-03", name: "Astonish Daily Shower Shine สเปรย์ฉีดกระจกกั้นอาบน้ำ 750ml (AI_2)", brand: "Astonish", price: 189, minStock: 15, ready: 290, online: 290 },
+      { code: "5060060210946", sku: "AST-AI2-04", name: "Astonish Grease Lifter สเปรย์ขจัดคราบมันห้องครัว 750ml (AI_2)", brand: "Astonish", price: 189, minStock: 15, ready: 345, online: 345 },
+      { code: "5060060211219", sku: "AST-AI2-05", name: "Astonish Limescale Remover สเปรย์ขจัดคราบหินปูน 750ml (AI_2)", brand: "Astonish", price: 189, minStock: 15, ready: 240, online: 240 },
+      { code: "8859141800011", sku: "AQA-AI2-06", name: "Aqacraft สเปรย์ฆ่าเชื้อโรคอเนกประสงค์ 500ml (AI_2)", brand: "Aqacraft", price: 189, minStock: 15, ready: 225, online: 225 },
+      { code: "8859141800028", sku: "AQA-AI2-07", name: "Aqacraft เจลล้างมือแอลกอฮอล์ 75% Food Grade 450ml (AI_2)", brand: "Aqacraft", price: 149, minStock: 15, ready: 315, online: 315 },
+      { code: "8859141800059", sku: "AQA-AI2-08", name: "Aqacraft น้ำยาถูพื้นสูตรฆ่าเชื้อแบคทีเรีย 1000ml (AI_2)", brand: "Aqacraft", price: 169, minStock: 15, ready: 175, online: 175 },
+      { code: "8809234510014", sku: "DEH-AI2-09", name: "DeHUB ที่วางสบู่สูญญากาศ Super Suction รุ่น T-40 (AI_2)", brand: "DeHUB", price: 259, minStock: 15, ready: 205, online: 205 },
+      { code: "8809234510021", sku: "DEH-AI2-10", name: "DeHUB ชั้นวางของเข้ามุมห้องน้ำสูญญากาศ 2 ชั้น (AI_2)", brand: "DeHUB", price: 590, minStock: 15, ready: 135, online: 135 },
+      { code: "8809234510052", sku: "DEH-AI2-11", name: "DeHUB ตะขอแขวนอเนกประสงค์สูญญากาศ แพ็ก 2 ชิ้น (AI_2)", brand: "DeHUB", price: 190, minStock: 15, ready: 310, online: 310 },
+      { code: "8850001000019", sku: "PAR-AI2-12", name: "กล่องพัสดุไปรษณีย์ เบอร์ A (14x20x6 cm) แพ็ก 20 ใบ (AI_2)", brand: "Parcel Box", price: 65, minStock: 15, ready: 580, online: 580 },
+      { code: "8850001000026", sku: "PAR-AI2-13", name: "กล่องพัสดุไปรษณีย์ เบอร์ B (17x25x9 cm) แพ็ก 20 ใบ (AI_2)", brand: "Parcel Box", price: 85, minStock: 15, ready: 510, online: 510 },
+      { code: "8850001000033", sku: "PAR-AI2-14", name: "กล่องพัสดุไปรษณีย์ เบอร์ C (20x30x11 cm) แพ็ก 20 ใบ (AI_2)", brand: "Parcel Box", price: 110, minStock: 15, ready: 440, online: 440 }
+    ];
+
+    function buildStockBatchAi3(totalCount = 454) {
+      const templates = [
+        { prefix: "AST", brand: "Astonish", baseCode: 5060060210000, names: [
+          "Astonish Oven & Cookware Cleaner ครีมขัดเอนกประสงค์ 150g",
+          "Astonish Mould & Mildew Blaster สเปรย์ขจัดคราบเชื้อรา 750ml",
+          "Astonish Daily Shower Shine สเปรย์ฉีดกระจกกั้นอาบน้ำ 750ml",
+          "Astonish Grease Lifter สเปรย์ขจัดคราบมันห้องครัว 750ml",
+          "Astonish Limescale Remover สเปรย์ขจัดคราบหินปูน 750ml",
+          "Astonish Fabric Stain Remover สเปรย์ขจัดคราบเปื้อนผ้า 750ml",
+          "Astonish Window & Glass Cleaner สเปรย์เช็ดกระจกใส 750ml",
+          "Astonish Wood Floor Polish น้ำยาทำความสะอาดพื้นไม้ 1000ml"
+        ], prices: [179, 199, 189, 189, 189, 179, 169, 219] },
+        { prefix: "AQA", brand: "Aqacraft", baseCode: 8859141800000, names: [
+          "Aqacraft สเปรย์ฆ่าเชื้อโรคอเนกประสงค์ 500ml",
+          "Aqacraft เจลล้างมือแอลกอฮอล์ 75% Food Grade 450ml",
+          "Aqacraft น้ำยาทำความสะอาดของใช้เด็ก 500ml",
+          "Aqacraft สเปรย์ดับกลิ่นสัตว์เลี้ยง Pet Safe 500ml",
+          "Aqacraft น้ำยาถูพื้นสูตรฆ่าเชื้อแบคทีเรีย 1000ml",
+          "Aqacraft สเปรย์ฉีดหน้ากากอนามัย สูตรเปปเปอร์มินต์ 60ml"
+        ], prices: [189, 149, 195, 220, 169, 89] },
+        { prefix: "DEH", brand: "DeHUB", baseCode: 8809234510000, names: [
+          "DeHUB ที่วางสบู่สูญญากาศ Super Suction รุ่น T-40",
+          "DeHUB ชั้นวางของเข้ามุมห้องน้ำสูญญากาศ 2 ชั้น",
+          "DeHUB ราวแขวนผ้าขนหนูสูญญากาศ 60cm รุ่น S-60",
+          "DeHUB ที่แขวนแปรงสีฟันและแก้วน้ำสูญญากาศ",
+          "DeHUB ตะขอแขวนอเนกประสงค์สูญญากาศ แพ็ก 2 ชิ้น",
+          "DeHUB ที่ใส่กระดาษทิชชู่กันน้ำสูญญากาศ รุ่น WP-10"
+        ], prices: [259, 590, 390, 240, 190, 350] },
+        { prefix: "PAR", brand: "Parcel Box", baseCode: 8850001000000, names: [
+          "กล่องพัสดุไปรษณีย์ เบอร์ A (14x20x6 cm) แพ็ก 20 ใบ",
+          "กล่องพัสดุไปรษณีย์ เบอร์ B (17x25x9 cm) แพ็ก 20 ใบ",
+          "กล่องพัสดุไปรษณีย์ เบอร์ C (20x30x11 cm) แพ็ก 20 ใบ",
+          "กล่องพัสดุไปรษณีย์ เบอร์ D (22x35x14 cm) แพ็ก 20 ใบ",
+          "บับเบิ้ลกันกระแทก หน้ากว้าง 65cm ยาว 100 เมตร",
+          "เทปใสปิดกล่องพัสดุ 2 นิ้ว 45 หลา (แพ็ก 6 ม้วน)"
+        ], prices: [65, 85, 110, 145, 290, 95] }
+      ];
+
+      const list = [];
+      for (let i = 1; i <= totalCount; i++) {
+        const grp = templates[(i - 1) % templates.length];
+        const variantIdx = Math.floor((i - 1) / templates.length) % grp.names.length;
+        const seqStr = String(i).padStart(3, "0");
+        const code = String(grp.baseCode + i);
+        const sku = `${grp.prefix}-${seqStr}`;
+        const baseName = grp.names[variantIdx];
+        const lotNo = Math.floor((i - 1) / (templates.length * grp.names.length)) + 1;
+        const name = lotNo > 1 ? `${baseName} #${seqStr} (Lot ${lotNo})` : `${baseName} #${seqStr}`;
+        const price = grp.prices[variantIdx];
+        const qty = 25 + ((i * 13) % 280);
+        list.push({
+          code,
+          sku,
+          name,
+          brand: grp.brand,
+          price,
+          minStock: 15,
+          ready: qty,
+          online: qty
+        });
+      }
+      return list;
+    }
+
+    const STOCK_BATCH_AI3 = buildStockBatchAi3(454);
 
     const INITIAL_ORDERS = [
       {
-        orderNo: "261210A89101", orderDate: "2026-12-10", shopCode: "SHOPEE_AST",
-        orderStatus: "ที่ต้องจัดส่ง", returnStatus: "", returnedQty: 0,
-        recipientName: "คุณณัฐพล วงศ์สุวรรณ", taxId: "0105561098765", branch: "สำนักงานใหญ่",
-        address: "88/12 ถนนลาดพร้าว แขวงคลองเจ้าคุณสิงห์ เขตวังทองหลาง กรุงเทพฯ 10310",
-        courier: "SPX Express", trackingNo: "SPXTH069100281", boxCount: 1,
-        stockConfirmed: true, packed: false,
+        orderNo: "261210A89101",
+        invoiceNo: "INV-20261210-001",
+        saCode: "S",
+        orderDate: "2026-12-10",
+        shopCode: "SHOPEE_AST",
+        orderStatus: "ที่ต้องจัดส่ง",
+        returnStatus: "",
+        returnedQty: 0,
+        recipientName: "คุณกัญญาณี วัฒนากูล",
+        taxId: "0105561029384",
+        branch: "สำนักงานใหญ่",
+        phone: "081-234-5678",
+        address: "88/19 หมู่ 4 ต.บางรักพัฒนา อ.บางบัวทอง จ.นนทบุรี 11110",
+        courier: "SPX Express",
+        trackingNo: "SPXTH06911223344",
+        boxCount: 1,
+        stockConfirmed: true,
+        packed: false,
         items: [
           { sku: "5060060211028", name: "Astonish Mould & Mildew Blaster สเปรย์ขจัดคราบเชื้อรา 750ml", brand: "Astonish", qty: 2, unitPrice: 199, scannedQty: 0 },
+          { sku: "5060060210946", name: "Astonish Grease Lifter สเปรย์ขจัดคราบมันห้องครัว 750ml", brand: "Astonish", qty: 1, unitPrice: 189, scannedQty: 0 }
+        ]
+      },
+      {
+        orderNo: "261210B44219",
+        invoiceNo: "INV-20261210-002",
+        saCode: "S",
+        orderDate: "2026-12-10",
+        shopCode: "SHOPEE_DEHUB",
+        orderStatus: "ที่ต้องจัดส่ง",
+        returnStatus: "",
+        returnedQty: 0,
+        recipientName: "บริษัท ทรัพย์เจริญ โฮมเซ็นเตอร์ จำกัด",
+        taxId: "0105558091234",
+        branch: "สำนักงานใหญ่",
+        phone: "02-555-8899",
+        address: "199 ถ.รัชดาภิเษก แขวงจันทรเกษม เขตจตุจักร กรุงเทพมหานคร 10900",
+        courier: "Flash Express",
+        trackingNo: "TH0192837465",
+        boxCount: 1,
+        stockConfirmed: false,
+        packed: false,
+        items: [
+          { sku: "8809234510021", name: "DeHUB ชั้นวางของเข้ามุมห้องน้ำสูญญากาศ 2 ชั้น", brand: "DeHUB", qty: 2, unitPrice: 590, scannedQty: 0 },
+          { sku: "8809234510052", name: "DeHUB ตะขอแขวนอเนกประสงค์สูญญากาศ แพ็ก 2 ชิ้น", brand: "DeHUB", qty: 3, unitPrice: 190, scannedQty: 0 }
+        ]
+      },
+      {
+        orderNo: "261210C77305",
+        invoiceNo: "",
+        saCode: "S",
+        orderDate: "2026-12-10",
+        shopCode: "SHOPEE_DGS",
+        orderStatus: "ยกเลิกแล้ว",
+        returnStatus: "",
+        returnedQty: 0,
+        recipientName: "คุณสมชาย ใจดี",
+        taxId: "",
+        branch: "สำนักงานใหญ่",
+        phone: "089-998-7766",
+        address: "12/3 ซ.ลาดพร้าว 71 แขวงสะพานสอง เขตวังทองหลาง กรุงเทพมหานคร 10310",
+        courier: "SPX Express",
+        trackingNo: "",
+        boxCount: 1,
+        stockConfirmed: false,
+        packed: false,
+        items: [
+          { sku: "8859141800011", name: "Aqacraft สเปรย์ฆ่าเชื้อโรคอเนกประสงค์ 500ml", brand: "Aqacraft", qty: 1, unitPrice: 189, scannedQty: 0 }
+        ]
+      },
+      {
+        orderNo: "261210D55188",
+        invoiceNo: "",
+        saCode: "S",
+        orderDate: "2026-12-10",
+        shopCode: "LAZADA_AST",
+        orderStatus: "ที่ต้องจัดส่ง",
+        returnStatus: "ขอคืนเงิน/คืนสินค้า",
+        returnedQty: 1,
+        recipientName: "คุณวิภาดา ศรีสวัสดิ์",
+        taxId: "",
+        branch: "สำนักงานใหญ่",
+        phone: "086-332-1100",
+        address: "45/9 ต.สุเทพ อ.เมืองเชียงใหม่ จ.เชียงใหม่ 50200",
+        courier: "LEX TH",
+        trackingNo: "LEXTH9988776655",
+        boxCount: 1,
+        stockConfirmed: false,
+        packed: false,
+        items: [
           { sku: "5060060210113", name: "Astonish Oven & Cookware Cleaner ครีมขัดเอนกประสงค์ 150g", brand: "Astonish", qty: 1, unitPrice: 179, scannedQty: 0 }
         ]
       },
       {
-        orderNo: "261210B77204", orderDate: "2026-12-10", shopCode: "SHOPEE_DEHUB",
-        orderStatus: "ที่ต้องจัดส่ง", returnStatus: "", returnedQty: 0,
-        recipientName: "บริษัท สยามโฮมเดคอร์ จำกัด", taxId: "0105558112233", branch: "สำนักงานใหญ่",
-        address: "199 อาคารเอสพี ทาวเวอร์ ถนนพหลโยธิน แขวงสามเสนใน เขตพญาไท กรุงเทพฯ 10400",
-        courier: "Flash Express", trackingNo: "TH010567891234", boxCount: 1,
-        stockConfirmed: true, packed: true,
+        orderNo: "261210E66412",
+        invoiceNo: "",
+        saCode: "S",
+        orderDate: "2026-12-10",
+        shopCode: "SHOPEE_DGS",
+        orderStatus: "ที่ต้องจัดส่ง",
+        returnStatus: "",
+        returnedQty: 0,
+        recipientName: "คุณนฤมล พงษ์ไพบูลย์",
+        taxId: "",
+        branch: "สำนักงานใหญ่",
+        phone: "084-771-2233",
+        address: "77/2 ต.หนองปรือ อ.บางละมุง จ.ชลบุรี 20150",
+        courier: "SPX Express",
+        trackingNo: "SPXTH06955443322",
+        boxCount: 1,
+        stockConfirmed: false,
+        packed: false,
         items: [
-          { sku: "8809234510021", name: "DeHUB ชั้นวางของเข้ามุมห้องน้ำสูญญากาศ 2 ชั้น", brand: "DeHUB", qty: 2, unitPrice: 590, scannedQty: 2 },
-          { sku: "8809234510052", name: "DeHUB ตะขอแขวนอเนกประสงค์สูญญากาศ แพ็ก 2 ชิ้น", brand: "DeHUB", qty: 2, unitPrice: 190, scannedQty: 2 }
-        ]
-      },
-      {
-        orderNo: "261210C44519", orderDate: "2026-12-10", shopCode: "SHOPEE_DGS",
-        orderStatus: "ที่ต้องจัดส่ง", returnStatus: "", returnedQty: 0,
-        recipientName: "คุณกนกวรรณ ศรีสุข", taxId: "", branch: "สำนักงานใหญ่",
-        address: "45/9 หมู่ 4 ต.บางพลีใหญ่ อ.บางพลี จ.สมุทรปราการ 10540",
-        courier: "Kerry Express", trackingNo: "KERPU009812345", boxCount: 1,
-        stockConfirmed: true, packed: false,
-        items: [
-          { sku: "8859141800011", name: "Aqacraft สเปรย์ฆ่าเชื้อโรคอเนกประสงค์ 500ml", brand: "Aqacraft", qty: 3, unitPrice: 189, scannedQty: 0 }
-        ]
-      },
-      {
-        orderNo: "261210D99812", orderDate: "2026-12-10", shopCode: "LAZADA_AST",
-        orderStatus: "พร้อมจัดส่ง", returnStatus: "", returnedQty: 0,
-        recipientName: "คลินิกทันตกรรม สไมล์แคร์", taxId: "0125563004455", branch: "สาขา 00001",
-        address: "123/4 ถนนแจ้งวัฒนะ ต.ปากเกร็ด อ.ปากเกร็ด จ.นนทบุรี 11120",
-        courier: "LEX TH", trackingNo: "LEXPU044551298", boxCount: 1,
-        stockConfirmed: true, packed: false,
-        items: [
-          { sku: "5060060212292", name: "Astonish Anti-Bacterial Surface Cleanser สเปรย์เช็ดพื้นผิว 750ml", brand: "Astonish", qty: 4, unitPrice: 179, scannedQty: 0 },
-          { sku: "8859141800028", name: "Aqacraft เจลล้างมือแอลกอฮอล์ 75% Food Grade 450ml", brand: "Aqacraft", qty: 2, unitPrice: 149, scannedQty: 0 }
-        ]
-      },
-      {
-        orderNo: "261210E11230", orderDate: "2026-12-10", shopCode: "LAZADA_DEH",
-        orderStatus: "พร้อมจัดส่ง", returnStatus: "", returnedQty: 0,
-        recipientName: "คุณธนากร เจริญกิจ", taxId: "", branch: "สำนักงานใหญ่",
-        address: "77 ซอยสุขุมวิท 50 แขวงพระโขนง เขตคลองเตย กรุงเทพฯ 10260",
-        courier: "Flash Express", trackingNo: "TH010599887766", boxCount: 1,
-        stockConfirmed: true, packed: false,
-        items: [
-          { sku: "8809234510014", name: "DeHUB ที่วางสบู่สูญญากาศ Super Suction รุ่น T-40", brand: "DeHUB", qty: 2, unitPrice: 259, scannedQty: 0 },
-          { sku: "8809234510069", name: "DeHUB ที่ใส่กระดาษทิชชู่กันน้ำสูญญากาศ รุ่น WP-10", brand: "DeHUB", qty: 1, unitPrice: 350, scannedQty: 0 }
-        ]
-      },
-      {
-        orderNo: "261210F20301", orderDate: "2026-12-10", shopCode: "SHOPEE_AST",
-        orderStatus: "ที่ต้องจัดส่ง", returnStatus: "", returnedQty: 0,
-        recipientName: "คุณปิยะธิดา รัตนโชติ", taxId: "", branch: "สำนักงานใหญ่",
-        address: "302/15 ถนนพระราม 9 แขวงห้วยขวาง เขตห้วยขวาง กรุงเทพฯ 10310",
-        courier: "SPX Express", trackingNo: "SPXTH069100315", boxCount: 1,
-        stockConfirmed: false, packed: false,
-        items: [
-          { sku: "5060060210946", name: "Astonish Grease Lifter สเปรย์ขจัดคราบมันห้องครัว 750ml", brand: "Astonish", qty: 2, unitPrice: 189, scannedQty: 0 },
-          { sku: "5060060211219", name: "Astonish Limescale Remover สเปรย์ขจัดคราบหินปูน 750ml", brand: "Astonish", qty: 2, unitPrice: 189, scannedQty: 0 }
-        ]
-      },
-      {
-        orderNo: "261210F20302", orderDate: "2026-12-10", shopCode: "SHOPEE_DGS",
-        orderStatus: "ที่ต้องจัดส่ง", returnStatus: "", returnedQty: 0,
-        recipientName: "โรงแรม เดอะ ริเวอร์ไซด์ เชียงใหม่", taxId: "0505559007788", branch: "สำนักงานใหญ่",
-        address: "99 ถนนเจริญประเทศ ต.ช้างคลาน อ.เมือง จ.เชียงใหม่ 50100",
-        courier: "Kerry Express", trackingNo: "KERPU009812499", boxCount: 2,
-        stockConfirmed: false, packed: false,
-        items: [
-          { sku: "8859141800073", name: "Aqacraft แกลลอนเติมน้ำยาฆ่าเชื้ออเนกประสงค์ 3.8 ลิตร", brand: "Aqacraft", qty: 3, unitPrice: 690, scannedQty: 0 },
-          { sku: "5060060211028", name: "Astonish Mould & Mildew Blaster สเปรย์ขจัดคราบเชื้อรา 750ml", brand: "Astonish", qty: 6, unitPrice: 199, scannedQty: 0 }
-        ]
-      },
-      {
-        orderNo: "261210F20303", orderDate: "2026-12-10", shopCode: "SHOPEE_DEHUB",
-        orderStatus: "ที่ต้องจัดส่ง", returnStatus: "", returnedQty: 0,
-        recipientName: "คุณศิริพร มณีรัตน์", taxId: "", branch: "สำนักงานใหญ่",
-        address: "18/4 หมู่ 2 ต.คูคต อ.ลำลูกกา จ.ปทุมธานี 12130",
-        courier: "SPX Express", trackingNo: "SPXTH069100402", boxCount: 1,
-        stockConfirmed: false, packed: false,
-        items: [
-          { sku: "8809234510038", name: "DeHUB ราวแขวนผ้าขนหนูสูญญากาศ 60cm รุ่น S-60", brand: "DeHUB", qty: 1, unitPrice: 390, scannedQty: 0 },
-          { sku: "8809234510076", name: "DeHUB ที่วางไดร์เป่าผมสูญญากาศ ไร้เจาะผนัง", brand: "DeHUB", qty: 1, unitPrice: 290, scannedQty: 0 }
-        ]
-      },
-      {
-        orderNo: "261210F20304", orderDate: "2026-12-10", shopCode: "LAZADA_DGS",
-        orderStatus: "พร้อมจัดส่ง", returnStatus: "", returnedQty: 0,
-        recipientName: "คุณเอกชัย พงศ์ไพบูลย์", taxId: "", branch: "สำนักงานใหญ่",
-        address: "55/1 ถนนมิตรภาพ ต.ในเมือง อ.เมือง จ.ขอนแก่น 40000",
-        courier: "LEX TH", trackingNo: "LEXPU044551880", boxCount: 1,
-        stockConfirmed: false, packed: false,
-        items: [
-          { sku: "8850001000033", name: "กล่องพัสดุไปรษณีย์ เบอร์ C (20x30x11 cm) แพ็ก 20 ใบ", brand: "Parcel Box", qty: 4, unitPrice: 110, scannedQty: 0 },
+          { sku: "8850001000019", name: "กล่องพัสดุไปรษณีย์ เบอร์ A (14x20x6 cm) แพ็ก 20 ใบ", brand: "Parcel Box", qty: 5, unitPrice: 65, scannedQty: 0 },
           { sku: "8850001000064", name: "เทปใสปิดกล่องพัสดุ 2 นิ้ว 45 หลา (แพ็ก 6 ม้วน)", brand: "Parcel Box", qty: 2, unitPrice: 95, scannedQty: 0 }
-        ]
-      },
-      {
-        orderNo: "261210F20305", orderDate: "2026-12-10", shopCode: "SHOPEE_KPM",
-        orderStatus: "ที่ต้องจัดส่ง", returnStatus: "", returnedQty: 0,
-        recipientName: "คุณวรัญญา ทองคำ", taxId: "", branch: "สำนักงานใหญ่",
-        address: "210/8 ถนนเพชรเกษม แขวงบางแค เขตบางแค กรุงเทพฯ 10160",
-        courier: "SPX Express", trackingNo: "SPXTH069100511", boxCount: 1,
-        stockConfirmed: false, packed: false,
-        items: [
-          { sku: "8809234510113", name: "DeHUB กระจกแต่งหน้าติดผนังสูญญากาศ ขยาย 3 เท่า", brand: "DeHUB", qty: 1, unitPrice: 420, scannedQty: 0 },
-          { sku: "8809234510045", name: "DeHUB ที่แขวนแปรงสีฟันและแก้วน้ำสูญญากาศ", brand: "DeHUB", qty: 1, unitPrice: 240, scannedQty: 0 }
-        ]
-      },
-      {
-        orderNo: "261210F20306", orderDate: "2026-12-10", shopCode: "SHOPEE_AST",
-        orderStatus: "ที่ต้องจัดส่ง", returnStatus: "", returnedQty: 0,
-        recipientName: "คุณสมชาย ใจดี", taxId: "", branch: "สำนักงานใหญ่",
-        address: "42 หมู่ 7 ต.หนองขาม อ.ศรีราชา จ.ชลบุรี 20230",
-        courier: "Flash Express", trackingNo: "TH010533445511", boxCount: 1,
-        stockConfirmed: false, packed: false,
-        items: [
-          { sku: "5060060210885", name: "Astonish Daily Shower Shine สเปรย์ฉีดกระจกกั้นอาบน้ำ 750ml", brand: "Astonish", qty: 3, unitPrice: 189, scannedQty: 0 }
-        ]
-      },
-      {
-        orderNo: "261210X99001", orderDate: "2026-12-10", shopCode: "SHOPEE_AST",
-        orderStatus: "ยกเลิกแล้ว", returnStatus: "", returnedQty: 0,
-        recipientName: "คุณวิชัย ยกเลิกออเดอร์", taxId: "", branch: "",
-        address: "111 กรุงเทพฯ 10110",
-        courier: "SPX Express", trackingNo: "SPXTH06999001", boxCount: 1,
-        stockConfirmed: false, packed: false,
-        items: [
-          { sku: "5060060211028", name: "Astonish Mould & Mildew Blaster สเปรย์ขจัดคราบเชื้อรา 750ml", brand: "Astonish", qty: 5, unitPrice: 199, scannedQty: 0 }
-        ]
-      },
-      {
-        orderNo: "261210X99002", orderDate: "2026-12-10", shopCode: "SHOPEE_DEHUB",
-        orderStatus: "ยกเลิกแล้ว", returnStatus: "", returnedQty: 0,
-        recipientName: "คุณนภาลัย สั่งผิดรุ่น", taxId: "", branch: "",
-        address: "222 นนทบุรี 11000",
-        courier: "Flash Express", trackingNo: "TH01050000111", boxCount: 1,
-        stockConfirmed: false, packed: false,
-        items: [
-          { sku: "8809234510021", name: "DeHUB ชั้นวางของเข้ามุมห้องน้ำสูญญากาศ 2 ชั้น", brand: "DeHUB", qty: 2, unitPrice: 590, scannedQty: 0 }
-        ]
-      },
-      {
-        orderNo: "261210X99003", orderDate: "2026-12-10", shopCode: "SHOPEE_DGS",
-        orderStatus: "สำเร็จแล้ว", returnStatus: "ขอคืนเงิน/คืนสินค้า", returnedQty: 2,
-        recipientName: "คุณสุรศักดิ์ ขอคืนสินค้า", taxId: "", branch: "",
-        address: "333 ชลบุรี 20000",
-        courier: "Kerry Express", trackingNo: "KERPU00999888", boxCount: 1,
-        stockConfirmed: false, packed: false,
-        items: [
-          { sku: "8859141800011", name: "Aqacraft สเปรย์ฆ่าเชื้อโรคอเนกประสงค์ 500ml", brand: "Aqacraft", qty: 2, unitPrice: 189, scannedQty: 0 }
-        ]
-      },
-      {
-        orderNo: "261210X99004", orderDate: "2026-12-10", shopCode: "LAZADA_AST",
-        orderStatus: "ยกเลิกโดยผู้ซื้อ", returnStatus: "", returnedQty: 0,
-        recipientName: "คุณเกศินี ยกเลิกลาซาด้า", taxId: "", branch: "",
-        address: "444 ปทุมธานี 12000",
-        courier: "LEX TH", trackingNo: "LEXPU04499999", boxCount: 1,
-        stockConfirmed: false, packed: false,
-        items: [
-          { sku: "5060060210946", name: "Astonish Grease Lifter สเปรย์ขจัดคราบมันห้องครัว 750ml", brand: "Astonish", qty: 4, unitPrice: 189, scannedQty: 0 }
         ]
       }
     ];
@@ -1663,7 +1717,7 @@
     // =========================================================================
     // 2. APPLICATION STATE & LOCALSTORAGE PERSISTENCE
     // =========================================================================
-    const STORAGE_KEY = "dgs_wms_tax_pro_v2026";
+    const STORAGE_KEY = "dgs_wms_tax_pro_v2026_ai2";
     let currentImportMode = "TOSHIP";
 
     const DEFAULT_DIGITALSERVE_LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 95" class="h-14 w-auto block"><rect width="260" height="95" rx="6" fill="#ffffff"/><circle cx="52" cy="24" r="6.5" fill="#facc15"/><circle cx="80" cy="16" r="6" fill="#facc15"/><circle cx="108" cy="14" r="5.5" fill="#facc15"/><circle cx="135" cy="18" r="5" fill="#facc15"/><circle cx="160" cy="26" r="4.5" fill="#facc15"/><circle cx="182" cy="36" r="4" fill="#facc15"/><circle cx="200" cy="46" r="3" fill="#facc15"/><path d="M 28 70 Q 125 22 222 68 Q 125 38 28 70 Z" fill="#1d4ed8"/><text x="125" y="87" text-anchor="middle" font-family="Prompt, Arial, sans-serif" font-size="22" font-weight="600" letter-spacing="2" fill="#111827">DIGITALSERVE</text></svg>`;
@@ -1795,6 +1849,11 @@
             state.taxForm.sellerBranch = DEFAULT_SELLER_INFO.sellerBranch;
             state.taxForm.sellerAddr = DEFAULT_SELLER_INFO.sellerAddr;
           }
+          if (!state.taxForm.docType) state.taxForm.docType = "FULL";
+          if (!state.taxForm.vatMode) state.taxForm.vatMode = "INC";
+          if (!state.taxForm.docNo) state.taxForm.docNo = "TAX-202612-001";
+          if (!state.taxForm.docDate) state.taxForm.docDate = "2026-12-10";
+          if (!Array.isArray(state.taxForm.items)) state.taxForm.items = [];
           if (!state.taxForm.sellerLogoType) {
             state.taxForm.sellerLogoType = DEFAULT_SELLER_INFO.sellerLogoType;
             state.taxForm.sellerLogoData = DEFAULT_SELLER_INFO.sellerLogoData;
@@ -1811,6 +1870,26 @@
       const stockClone = JSON.parse(JSON.stringify(INITIAL_STOCK));
       const ordersClone = JSON.parse(JSON.stringify(INITIAL_ORDERS));
       const logs = [];
+
+      const prevTotalOnline = stockClone.reduce((sum, s) => sum + Number(s.online || 0), 0);
+      const replacedStock = JSON.parse(JSON.stringify(STOCK_BATCH_AI3));
+      const nextTotalOnline = replacedStock.reduce((sum, s) => sum + Number(s.online || 0), 0);
+
+      logs.unshift({
+        id: "LOG-RESET-AI3-001",
+        timestamp: "2026-12-10 14:42:00",
+        dateOnly: "2026-12-10",
+        type: "ADJUST",
+        refNo: "REPLACE-AI3-1-454",
+        shopOrSource: "ล้างสต็อกเดิมและนำเข้าชุด 1–454 (stock update ai_3.xlsx)",
+        sku: "ALL-STOCK-1-454",
+        itemName: `ล้างสต็อกเดิม (${stockClone.length} SKU) และเพิ่มสต็อกใหม่ลำดับที่ 1–454 (${replacedStock.length} SKU)`,
+        brand: "Master Stock",
+        deltaQty: nextTotalOnline - prevTotalOnline,
+        beforeOnline: prevTotalOnline,
+        afterOnline: nextTotalOnline,
+        note: "ล้างข้อมูลสต็อกเดิมออกทั้งหมดและเพิ่มรายการสินค้าลำดับที่ 1–454 จากไฟล์ stock update ai_3.xlsx"
+      });
 
       logs.push({
         id: "LOG-INB-001",
@@ -1861,7 +1940,7 @@
       state = {
         activePart: "PART_1",
         activeSubTab: "triage",
-        stock: stockClone,
+        stock: replacedStock,
         orders: ordersClone,
         invoiceCounter: ordersClone.filter(o => o.stockConfirmed).length + 1,
         selectedOrderNos: [],
@@ -3295,6 +3374,32 @@
       if (totReadyEl) totReadyEl.textContent = `พร้อมขายรวม ${totalReady.toLocaleString()} ชิ้น`;
     }
 
+    function openEditSkuModal(code) {
+      const stk = state.stock.find(s => s.code === code);
+      if (!stk) return;
+
+      const brands = [...new Set(state.stock.map(s => s.brand).filter(Boolean))].sort();
+      const dl = document.getElementById("brand-suggestions");
+      if (dl) {
+        dl.innerHTML = brands.map(b => `<option value="${b}"></option>`).join("");
+      }
+
+      document.getElementById("edit-sku-orig-code").value = stk.code;
+      document.getElementById("edit-sku-code").value = stk.code;
+      document.getElementById("edit-sku-internal").value = stk.sku || stk.code;
+      document.getElementById("edit-sku-name").value = stk.name;
+      document.getElementById("edit-sku-brand").value = stk.brand;
+      document.getElementById("edit-sku-price").value = stk.price;
+      document.getElementById("edit-sku-min").value = stk.minStock ?? 15;
+      document.getElementById("edit-sku-ready").value = stk.ready;
+      document.getElementById("edit-sku-online").value = stk.online;
+      document.getElementById("edit-sku-reason").value = "";
+      document.getElementById("edit-sku-sync-orders").checked = true;
+
+      document.getElementById("edit-sku-modal").classList.remove("hidden");
+      lucide.createIcons();
+    }
+
     function saveEditedSku() {
       const origCode = document.getElementById("edit-sku-orig-code").value;
       const stk = state.stock.find(s => s.code === origCode);
@@ -3703,190 +3808,140 @@
         </tr>
       `).join("");
 
-      const html = `
-        <div class="flex justify-between items-start border-b-2 border-slate-900 pb-4 mb-4">
-          <div class="max-w-[460px] space-y-1.5">
-            <div class="flex items-start gap-3">
-              <div class="shrink-0">${getSellerLogoHtml()}</div>
-              <div class="space-y-0.5">
-                <div class="text-base font-bold text-slate-900">${tf.sellerName || DEFAULT_SELLER_INFO.sellerName}</div>
-                <div class="text-[11px] text-slate-700">${tf.sellerAddr || DEFAULT_SELLER_INFO.sellerAddr}</div>
-              </div>
-            </div>
-            <div class="text-[11px] text-slate-800 font-semibold">
-              เลขประจำตัวผู้เสียภาษี: <span class="font-mono">${tf.sellerId}</span> (${tf.sellerBranch})
+      document.getElementById("tax-a4-preview").innerHTML = `
+        <div class="flex justify-between items-start border-b-2 border-slate-900 pb-4">
+          <div class="flex items-start gap-3.5 max-w-[62%]">
+            <div class="shrink-0">${getSellerLogoHtml()}</div>
+            <div class="space-y-0.5">
+              <div class="text-base font-bold text-slate-900">${tf.sellerName}</div>
+              <div class="text-[11px] text-slate-600">เลขประจำตัวผู้เสียภาษี: <span class="font-mono font-semibold">${tf.sellerId}</span> (${tf.sellerBranch})</div>
+              <div class="text-[11px] text-slate-600">${tf.sellerAddr}</div>
             </div>
           </div>
           <div class="text-right">
-            <div class="inline-block px-3 py-1 bg-slate-900 text-white font-bold text-sm rounded">ต้นฉบับ / ORIGINAL</div>
-            <div class="text-base font-bold text-slate-900 mt-2">${titleTh}</div>
-            <div class="text-[10px] text-slate-500 font-semibold">${titleEn}</div>
-            <div class="mt-2 text-xs">
-              <div>เลขที่เอกสาร: <strong class="font-mono">${tf.docNo}</strong></div>
-              <div>เลขที่ Invoice: <strong class="font-mono text-emerald-800">${tf.invoiceNo || "-"}</strong></div>
-              <div>S/A: <strong class="font-mono">${tf.saCode || "-"}</strong></div>
-              <div>วันที่เอกสาร: <strong>${tf.docDate}</strong></div>
-            </div>
+            <div class="text-sm font-bold text-indigo-900">${titleTh}</div>
+            <div class="text-[10px] font-mono text-slate-500 mb-1.5">${titleEn}</div>
+            <div class="text-[11px]">เลขที่เอกสาร: <strong class="font-mono">${tf.docNo}</strong></div>
+            ${tf.invoiceNo ? `<div class="text-[11px]">เลขที่ Invoice: <strong class="font-mono text-emerald-800">${tf.invoiceNo}</strong></div>` : ""}
+            ${tf.saCode ? `<div class="text-[11px]">S/A: <strong class="font-mono text-indigo-800">${tf.saCode}</strong></div>` : ""}
+            <div class="text-[11px]">วันที่ออกเอกสาร: <strong>${tf.docDate}</strong></div>
+            ${tf.orderRef ? `<div class="text-[11px] font-mono text-slate-600">อ้างอิงออเดอร์: ${tf.orderRef}</div>` : ""}
           </div>
         </div>
 
-        <div class="grid grid-cols-12 gap-4 border border-slate-300 rounded-lg p-3.5 mb-4 bg-slate-50/60">
+        <div class="grid grid-cols-12 gap-3 my-4 p-3 rounded-lg bg-slate-50 border border-slate-200 text-[11px]">
           <div class="col-span-8 space-y-1">
-            <div><span class="text-slate-500">นามผู้ซื้อ / ลูกค้า:</span> <strong>${tf.buyerName || "ลูกค้าทั่วไป"}</strong></div>
-            <div><span class="text-slate-500">ที่อยู่:</span> ${tf.buyerAddr || "-"}</div>
-            <div>
-              <span class="text-slate-500">เลขประจำตัวผู้เสียภาษี:</span>
-              <strong class="font-mono">${tf.buyerId || "-"}</strong>
-              <span class="ml-2 text-slate-600">(${tf.buyerBranch || "สำนักงานใหญ่"})</span>
-            </div>
+            <div><strong>ลูกค้า / ผู้ซื้อ:</strong> ${tf.buyerName || "-"}</div>
+            <div><strong>ที่อยู่:</strong> ${tf.buyerAddr || "-"}</div>
           </div>
-          <div class="col-span-4 border-l border-slate-300 pl-3 space-y-1">
-            <div><span class="text-slate-500">อ้างอิงออเดอร์:</span><br/><strong class="font-mono">${tf.orderRef || "-"}</strong></div>
-            <div><span class="text-slate-500">เลขที่ Invoice:</span> <strong class="font-mono">${tf.invoiceNo || "-"}</strong></div>
-            <div><span class="text-slate-500">S/A:</span> <strong class="font-mono">${tf.saCode || "-"}</strong></div>
-            <div><span class="text-slate-500">เลขพัสดุ (Tracking):</span><br/><strong class="font-mono">${tf.trackingRef || "-"}</strong></div>
+          <div class="col-span-4 space-y-1 border-l border-slate-200 pl-3">
+            <div><strong>เลขผู้เสียภาษี:</strong> <span class="font-mono">${tf.buyerId || "-"}</span></div>
+            <div><strong>สาขา:</strong> ${tf.buyerBranch || "สำนักงานใหญ่"}</div>
+            <div><strong>เลขพัสดุ:</strong> <span class="font-mono">${tf.trackingRef || "-"}</span></div>
           </div>
         </div>
 
-        <table class="w-full border-collapse border border-slate-300 mb-4">
+        <table class="w-full text-left border-collapse border border-slate-300 text-[11px]">
           <thead>
-            <tr class="bg-slate-900 text-white text-[11px]">
-              <th class="py-2 px-2 w-10">ลำดับ</th>
-              <th class="py-2 px-2 w-28">รหัสสินค้า</th>
-              <th class="py-2 px-2 text-left">รายการสินค้า / รายละเอียด</th>
-              <th class="py-2 px-2 w-14">จำนวน</th>
-              <th class="py-2 px-2 w-24 text-right">ราคา/หน่วย</th>
-              <th class="py-2 px-2 w-28 text-right">จำนวนเงิน (บาท)</th>
+            <tr class="bg-slate-100 border-b border-slate-300 text-slate-900">
+              <th class="py-2 px-2 text-center w-10">#</th>
+              <th class="py-2 px-2 w-28">Barcode</th>
+              <th class="py-2 px-2">รายการสินค้า</th>
+              <th class="py-2 px-2 text-center w-14">จำนวน</th>
+              <th class="py-2 px-2 text-right w-24">ราคา/หน่วย</th>
+              <th class="py-2 px-2 text-right w-24">จำนวนเงิน</th>
             </tr>
           </thead>
           <tbody>${rowsHtml}</tbody>
         </table>
 
-        <div class="grid grid-cols-12 gap-4 items-start">
+        <div class="grid grid-cols-12 gap-4 mt-4 items-start">
           <div class="col-span-7 space-y-2">
-            <div class="p-2.5 rounded bg-slate-100 border border-slate-300 font-semibold text-slate-800">
-              จำนวนเงินตัวอักษร: (${numberToThaiBahtText(grandTotal)})
+            <div class="p-2.5 rounded bg-slate-100 border border-slate-200 text-[11px]">
+              <strong>จำนวนเงินตัวอักษร:</strong> <span class="font-semibold text-slate-900">(${numberToThaiBahtText(grandTotal)})</span>
             </div>
-            <div class="text-[11px] text-slate-600">
-              หมายเหตุ: เอกสารฉบับนี้จัดทำโดยระบบ DGS WMS & Tax Pro (${tf.vatMode === "INC" ? "ราคารวมภาษีมูลค่าเพิ่มแล้ว" : "ราคาไม่รวมภาษีมูลค่าเพิ่ม"})
+            <div class="text-[10px] text-slate-500">
+              * เอกสารนี้จัดทำขึ้นเพื่อประกอบการขายสินค้าออนไลน์และใบเสร็จรับเงิน (${tf.vatMode === "INC" ? "ราคารวม VAT 7% แล้ว" : "ราคาไม่รวม VAT 7%"})
             </div>
           </div>
-          <div class="col-span-5 border border-slate-300 rounded-lg overflow-hidden">
-            <div class="flex justify-between px-3 py-1.5 border-b border-slate-200">
-              <span>มูลค่าสินค้าก่อนภาษี (Pre-VAT):</span>
-              <span class="font-mono">${preVat.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-            </div>
-            <div class="flex justify-between px-3 py-1.5 border-b border-slate-200">
-              <span>ภาษีมูลค่าเพิ่ม 7% (VAT 7%):</span>
-              <span class="font-mono">${vatAmt.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-            </div>
-            <div class="flex justify-between px-3 py-2 bg-slate-900 text-white font-bold text-sm">
-              <span>ยอดเงินสุทธิ (Grand Total):</span>
+          <div class="col-span-5 space-y-1 text-[11px] bg-slate-50 p-3 rounded border border-slate-200">
+            <div class="flex justify-between"><span>มูลค่าสินค้าก่อนภาษี (Pre-VAT):</span><span class="font-mono">฿${preVat.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></div>
+            <div class="flex justify-between"><span>ภาษีมูลค่าเพิ่ม 7% (VAT 7%):</span><span class="font-mono">฿${vatAmt.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></div>
+            <div class="flex justify-between border-t border-slate-300 pt-1.5 text-xs font-bold text-indigo-950">
+              <span>ยอดรวมสุทธิ (Grand Total):</span>
               <span class="font-mono">฿${grandTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
             </div>
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-8 mt-12 pt-4 text-center text-[11px]">
+        <div class="grid grid-cols-2 gap-8 mt-10 pt-4 text-center text-[11px]">
           <div>
-            <div class="border-b border-slate-400 w-48 mx-auto h-8"></div>
-            <div class="mt-1 font-semibold">ผู้รับสินค้า / ผู้จ่ายเงิน</div>
-            <div class="text-slate-500">วันที่ ____/____/________</div>
+            <div class="border-b border-dotted border-slate-400 w-48 mx-auto h-8"></div>
+            <div class="mt-1 font-semibold">ผู้รับเงิน / ผู้มีอำนาจลงนาม</div>
+            <div class="text-[10px] text-slate-500">วันที่ ........../........../..........</div>
           </div>
           <div>
-            <div class="border-b border-slate-400 w-48 mx-auto h-8"></div>
-            <div class="mt-1 font-semibold">ผู้มีอำนาจลงนาม / ผู้รับเงิน</div>
-            <div class="text-slate-500">วันที่ ${tf.docDate}</div>
+            <div class="border-b border-dotted border-slate-400 w-48 mx-auto h-8"></div>
+            <div class="mt-1 font-semibold">ผู้รับสินค้า / ลูกค้า</div>
+            <div class="text-[10px] text-slate-500">วันที่ ........../........../..........</div>
           </div>
         </div>
       `;
-
-      document.getElementById("tax-a4-preview").innerHTML = html;
-      return html;
     }
 
-    // =========================================================================
-    // 11. PRINT A4 HANDLERS
-    // =========================================================================
-    function triggerA4Print(innerHtml) {
+    function triggerPrintHtml(htmlContent) {
       const area = document.getElementById("printable-area");
-      area.innerHTML = innerHtml;
+      area.innerHTML = htmlContent;
       area.classList.remove("hidden");
-      window.print();
-      area.classList.add("hidden");
+      setTimeout(() => {
+        window.print();
+        setTimeout(() => {
+          area.classList.add("hidden");
+          area.innerHTML = "";
+        }, 500);
+      }, 150);
     }
 
     function printTaxInvoiceA4() {
-      const docHtml = renderTaxPreview();
-      triggerA4Print(`<div style="font-family:'Prompt',sans-serif; font-size:12px;">${docHtml}</div>`);
-    }
-
-    function printDailyOrdersReport() {
-      const list = state.orders.filter(o => !isOrderExcluded(o) && state.selectedOrderNos.includes(o.orderNo));
-      if (list.length === 0) {
-        showToast("กรุณาติ๊กเลือกช่องว่างด้านหน้ารายการที่ต้องการพิมพ์ก่อน", "warning");
-        return;
-      }
-      const rows = list.map((o, idx) => `
-        <tr>
-          <td style="border:1px solid #333; padding:5px; text-align:center;">${idx + 1}</td>
-          <td style="border:1px solid #333; padding:5px; font-family:monospace;"><strong>${o.orderNo}</strong><br/>${getShopName(o.shopCode)}</td>
-          <td style="border:1px solid #333; padding:5px;">${o.recipientName}<br/><span style="font-size:10px;">${o.address}</span></td>
-          <td style="border:1px solid #333; padding:5px;">${o.items.map(it => `[${it.sku}] ${it.name} (x${it.qty})`).join("<br/>")}</td>
-          <td style="border:1px solid #333; padding:5px; font-family:monospace;">${o.courier}<br/>${o.trackingNo}</td>
-          <td style="border:1px solid #333; padding:5px; text-align:center;">${o.stockConfirmed ? "ตัดสต็อกแล้ว" : "รอตัดสต็อก"}</td>
-        </tr>
-      `).join("");
-
-      triggerA4Print(`
-        <div style="font-family:'Prompt',sans-serif; font-size:11px;">
-          <h2 style="margin:0 0 8px 0; font-size:18px;">รายงานสรุปรายการออเดอร์ที่เลือก (DGS WMS)</h2>
-          <p style="margin:0 0 12px 0;">วันที่พิมพ์: 2026-12-10 | จำนวนที่เลือกพิมพ์: ${list.length} ออเดอร์</p>
-          <table style="width:100%; border-collapse:collapse;">
-            <thead>
-              <tr style="background:#eee;">
-                <th style="border:1px solid #333; padding:5px; width:35px;">#</th>
-                <th style="border:1px solid #333; padding:5px; width:130px;">ออเดอร์ / ร้านค้า</th>
-                <th style="border:1px solid #333; padding:5px; width:160px;">ผู้รับ & ที่อยู่</th>
-                <th style="border:1px solid #333; padding:5px;">รายการสินค้า</th>
-                <th style="border:1px solid #333; padding:5px; width:120px;">ขนส่ง / Tracking</th>
-                <th style="border:1px solid #333; padding:5px; width:80px;">สถานะ</th>
-              </tr>
-            </thead>
-            <tbody>${rows}</tbody>
-          </table>
-        </div>
-      `);
+      renderTaxPreview();
+      const html = document.getElementById("tax-a4-preview").innerHTML;
+      triggerPrintHtml(`<div class="p-4 text-xs">${html}</div>`);
     }
 
     function printPickListA4() {
       const items = getConsolidatedPickItems();
+      const totalUnits = items.reduce((s, it) => s + it.pickQty, 0);
       const rows = items.map((it, idx) => `
-        <tr>
-          <td style="border:1px solid #333; padding:6px; text-align:center;">${idx + 1}</td>
-          <td style="border:1px solid #333; padding:6px;">${it.brand}</td>
-          <td style="border:1px solid #333; padding:6px; font-family:monospace;">${it.sku}</td>
-          <td style="border:1px solid #333; padding:6px;">${it.name}</td>
-          <td style="border:1px solid #333; padding:6px; text-align:center; font-weight:bold; font-size:13px;">${it.pickQty}</td>
-          <td style="border:1px solid #333; padding:6px; text-align:center;">${it.onlineStock}</td>
-          <td style="border:1px solid #333; padding:6px; text-align:center;">[ &nbsp;&nbsp; ]</td>
+        <tr class="border-b border-slate-300">
+          <td class="py-2 px-2 text-center">${idx + 1}</td>
+          <td class="py-2 px-2 font-semibold">${it.brand}</td>
+          <td class="py-2 px-2 font-mono text-[11px]">${it.sku}</td>
+          <td class="py-2 px-2">${it.name}</td>
+          <td class="py-2 px-2 text-center font-bold text-sm">${it.pickQty}</td>
+          <td class="py-2 px-2 text-center">${it.onlineStock}</td>
+          <td class="py-2 px-2 text-center">☐ ครบ</td>
         </tr>
       `).join("");
 
-      triggerA4Print(`
-        <div style="font-family:'Prompt',sans-serif; font-size:12px;">
-          <h2 style="margin:0 0 6px 0; font-size:18px;">ใบเบิกสินค้ารวมจากคลัง (Consolidated Pick List)</h2>
-          <p style="margin:0 0 12px 0;">วันที่: 2026-12-10 | ผู้เบิกสินค้า: ______________________ | ผู้จ่ายคลัง: ______________________</p>
-          <table style="width:100%; border-collapse:collapse;">
+      triggerPrintHtml(`
+        <div class="p-4 text-xs space-y-4">
+          <div class="flex justify-between items-end border-b-2 border-slate-900 pb-3">
+            <div>
+              <h1 class="text-lg font-bold">ใบเบิกสินค้ารวมสำหรับจัดของ (CONSOLIDATED PICK LIST)</h1>
+              <p class="text-slate-600">บริษัท ดิจิตอลเซิร์ฟ จำกัด • พิมพ์เมื่อ: ${new Date().toLocaleString("th-TH")}</p>
+            </div>
+            <div class="text-right font-bold text-sm">รวมเบิกทั้งหมด: ${totalUnits} ชิ้น (${items.length} SKU)</div>
+          </div>
+          <table class="w-full border-collapse border border-slate-300 text-xs">
             <thead>
-              <tr style="background:#eee;">
-                <th style="border:1px solid #333; padding:6px; width:35px;">#</th>
-                <th style="border:1px solid #333; padding:6px; width:95px;">แบรนด์</th>
-                <th style="border:1px solid #333; padding:6px; width:125px;">Barcode</th>
-                <th style="border:1px solid #333; padding:6px;">ชื่อสินค้า</th>
-                <th style="border:1px solid #333; padding:6px; width:75px;">จำนวนเบิก</th>
-                <th style="border:1px solid #333; padding:6px; width:75px;">Stock คลัง</th>
-                <th style="border:1px solid #333; padding:6px; width:55px;">เช็ก</th>
+              <tr class="bg-slate-100 border-b border-slate-300">
+                <th class="py-2 px-2 w-10">#</th>
+                <th class="py-2 px-2">แบรนด์</th>
+                <th class="py-2 px-2">Barcode</th>
+                <th class="py-2 px-2">ชื่อสินค้า</th>
+                <th class="py-2 px-2 text-center">ต้องเบิก</th>
+                <th class="py-2 px-2 text-center">สต็อกคงเหลือ</th>
+                <th class="py-2 px-2 text-center w-20">เช็กหยิบ</th>
               </tr>
             </thead>
             <tbody>${rows}</tbody>
@@ -3898,47 +3953,41 @@
     function printPackingSlipA4(orderNo) {
       const order = state.orders.find(o => o.orderNo === orderNo);
       if (!order) return;
-      const rows = order.items.map((it, i) => `
-        <tr>
-          <td style="border:1px solid #333; padding:6px; text-align:center;">${i + 1}</td>
-          <td style="border:1px solid #333; padding:6px; font-family:monospace;">${it.sku}</td>
-          <td style="border:1px solid #333; padding:6px;">${it.name}</td>
-          <td style="border:1px solid #333; padding:6px; text-align:center; font-weight:bold;">${it.qty}</td>
+      const itemsHtml = (order.items || []).map(it => `
+        <tr class="border-b border-slate-200">
+          <td class="py-1.5 px-2 font-mono text-[11px]">${it.sku}</td>
+          <td class="py-1.5 px-2">${it.name}</td>
+          <td class="py-1.5 px-2 text-center font-bold">${it.qty}</td>
         </tr>
       `).join("");
 
-      triggerA4Print(`
-        <div style="font-family:'Prompt',sans-serif; font-size:13px; border:2px solid #000; padding:18px;">
-          <div style="display:flex; justify-content:space-between; border-bottom:2px solid #000; padding-bottom:10px; margin-bottom:12px;">
-            <div style="display:flex; align-items:flex-start; gap:10px;">
-              ${getSellerLogoHtml()}
-              <div>
-                <strong style="font-size:16px;">ผู้ส่ง: ${state.taxForm.sellerName || "บริษัท ดิจิตอลเซิร์ฟ จำกัด"}</strong><br/>
-                <span>${state.taxForm.sellerAddr || "163 รามคำแหง 24 แยก 34 หัวหมาก บางกะปิ กรุงเทพมหานคร 10240 โทร : 02-719-0120 โทรสาร : 02-719-0121"}</span>
-              </div>
+      triggerPrintHtml(`
+        <div class="p-5 border-2 border-slate-900 rounded-xl space-y-4 text-xs max-w-[190mm] mx-auto">
+          <div class="flex justify-between items-start border-b border-slate-300 pb-3">
+            <div>
+              <div class="text-base font-bold">${order.courier} • ${getShopName(order.shopCode)}</div>
+              <div class="font-mono text-sm font-bold mt-1">ORDER: ${order.orderNo}</div>
+              <div class="font-mono text-xs text-slate-600">TRACKING: ${order.trackingNo || "-"}</div>
             </div>
-            <div style="text-align:right;">
-              <strong style="font-size:16px;">${order.courier}</strong><br/>
-              <span style="font-family:monospace; font-size:14px;">Tracking: ${order.trackingNo}</span><br/>
-              <span>จำนวนกล่อง: <strong>${order.boxCount || 1} กล่อง</strong></span>
+            <div class="text-right">
+              <div class="px-3 py-1 border border-slate-900 font-bold text-sm">กล่องที่ 1 / ${order.boxCount || 1}</div>
+              <div class="text-[11px] text-slate-500 mt-1">วันที่: ${order.orderDate}</div>
             </div>
           </div>
-          <div style="background:#f4f4f4; padding:12px; border:1px solid #333; margin-bottom:14px;">
-            <div style="font-size:12px; color:#444;">กรุณาส่ง (TO):</div>
-            <div style="font-size:17px; font-weight:bold; margin:4px 0;">${order.recipientName}</div>
-            <div style="font-size:14px;">${order.address}</div>
-            <div style="margin-top:6px; font-family:monospace;">Order No: <strong>${order.orderNo}</strong> (${getShopName(order.shopCode)})</div>
+          <div class="p-3 bg-slate-50 border border-slate-200 rounded">
+            <div class="text-[11px] text-slate-500">ผู้รับสินค้า (RECIPIENT):</div>
+            <div class="text-sm font-bold">${order.recipientName}</div>
+            <div class="mt-1">${order.address}</div>
           </div>
-          <table style="width:100%; border-collapse:collapse; font-size:12px;">
+          <table class="w-full border-collapse border border-slate-300 text-xs">
             <thead>
-              <tr style="background:#eee;">
-                <th style="border:1px solid #333; padding:6px; width:40px;">#</th>
-                <th style="border:1px solid #333; padding:6px; width:130px;">Barcode</th>
-                <th style="border:1px solid #333; padding:6px;">รายการสินค้าในกล่อง</th>
-                <th style="border:1px solid #333; padding:6px; width:70px;">จำนวน</th>
+              <tr class="bg-slate-100 border-b border-slate-300">
+                <th class="py-1.5 px-2 text-left">Barcode</th>
+                <th class="py-1.5 px-2 text-left">รายการสินค้า</th>
+                <th class="py-1.5 px-2 text-center w-16">จำนวน</th>
               </tr>
             </thead>
-            <tbody>${rows}</tbody>
+            <tbody>${itemsHtml}</tbody>
           </table>
         </div>
       `);
@@ -3946,29 +3995,38 @@
 
     function printInboundSlipA4() {
       const docNo = document.getElementById("inb-doc-no").value;
+      const dateStr = document.getElementById("inb-date").value;
       const source = document.getElementById("inb-source").value;
-      const rows = state.inboundQueue.map((it, i) => `
-        <tr>
-          <td style="border:1px solid #333; padding:6px; text-align:center;">${i + 1}</td>
-          <td style="border:1px solid #333; padding:6px; font-family:monospace;">${it.sku}</td>
-          <td style="border:1px solid #333; padding:6px;">${it.name}</td>
-          <td style="border:1px solid #333; padding:6px; text-align:center; font-weight:bold;">+${it.qty}</td>
-          <td style="border:1px solid #333; padding:6px; text-align:center;">[ &nbsp;&nbsp; ]</td>
+      const rows = state.inboundQueue.map((it, idx) => `
+        <tr class="border-b border-slate-300">
+          <td class="py-2 px-2 text-center">${idx + 1}</td>
+          <td class="py-2 px-2 font-mono text-[11px]">${it.sku}</td>
+          <td class="py-2 px-2">${it.name}</td>
+          <td class="py-2 px-2 text-center font-bold">${it.qty}</td>
+          <td class="py-2 px-2 text-right">${it.cost > 0 ? `฿${it.cost}` : "-"}</td>
         </tr>
       `).join("");
 
-      triggerA4Print(`
-        <div style="font-family:'Prompt',sans-serif; font-size:12px;">
-          <h2 style="margin:0 0 6px 0; font-size:18px;">ใบรับสินค้าเข้าคลัง (Inbound Stock Receiving Slip)</h2>
-          <p style="margin:0 0 12px 0;">เลขที่เอกสาร: <strong>${docNo}</strong> | แหล่งที่มา: <strong>${source}</strong></p>
-          <table style="width:100%; border-collapse:collapse;">
+      triggerPrintHtml(`
+        <div class="p-4 text-xs space-y-4">
+          <div class="border-b-2 border-slate-900 pb-3 flex justify-between">
+            <div>
+              <h1 class="text-lg font-bold">ใบรับสินค้าเข้าคลัง (GOODS RECEIVED NOTE)</h1>
+              <p class="text-slate-600">แหล่งที่มา: ${source}</p>
+            </div>
+            <div class="text-right font-mono">
+              <div>เลขที่: <strong>${docNo}</strong></div>
+              <div>วันที่: <strong>${dateStr}</strong></div>
+            </div>
+          </div>
+          <table class="w-full border-collapse border border-slate-300">
             <thead>
-              <tr style="background:#eee;">
-                <th style="border:1px solid #333; padding:6px; width:35px;">#</th>
-                <th style="border:1px solid #333; padding:6px; width:130px;">Barcode</th>
-                <th style="border:1px solid #333; padding:6px;">รายการสินค้า</th>
-                <th style="border:1px solid #333; padding:6px; width:80px;">จำนวนรับเข้า</th>
-                <th style="border:1px solid #333; padding:6px; width:60px;">ตรวจนับ</th>
+              <tr class="bg-slate-100 border-b border-slate-300">
+                <th class="py-2 px-2 w-10">#</th>
+                <th class="py-2 px-2">Barcode</th>
+                <th class="py-2 px-2">รายการสินค้า</th>
+                <th class="py-2 px-2 text-center">จำนวนรับเข้า</th>
+                <th class="py-2 px-2 text-right">ต้นทุน/หน่วย</th>
               </tr>
             </thead>
             <tbody>${rows}</tbody>
@@ -3979,29 +4037,35 @@
 
     function printMasterStockA4() {
       const list = getFilteredStock();
-      const rows = list.map((s, i) => `
-        <tr>
-          <td style="border:1px solid #333; padding:5px; text-align:center;">${i + 1}</td>
-          <td style="border:1px solid #333; padding:5px; font-family:monospace;">${s.code}</td>
-          <td style="border:1px solid #333; padding:5px;">${s.name}</td>
-          <td style="border:1px solid #333; padding:5px;">${s.brand}</td>
-          <td style="border:1px solid #333; padding:5px; text-align:right;">${s.ready}</td>
-          <td style="border:1px solid #333; padding:5px; text-align:right; font-weight:bold;">${s.online}</td>
+      const rows = list.map((s, idx) => `
+        <tr class="border-b border-slate-300">
+          <td class="py-1.5 px-2 text-center">${idx + 1}</td>
+          <td class="py-1.5 px-2 font-mono text-[11px]">${s.code}</td>
+          <td class="py-1.5 px-2">${s.name}</td>
+          <td class="py-1.5 px-2">${s.brand}</td>
+          <td class="py-1.5 px-2 text-center font-bold">${s.ready}</td>
+          <td class="py-1.5 px-2 text-center font-bold">${s.online}</td>
         </tr>
       `).join("");
 
-      triggerA4Print(`
-        <div style="font-family:'Prompt',sans-serif; font-size:11px;">
-          <h2 style="margin:0 0 8px 0; font-size:18px;">รายงานสต็อกสินค้าคงเหลือ (stock DGS26)</h2>
-          <table style="width:100%; border-collapse:collapse;">
+      triggerPrintHtml(`
+        <div class="p-4 text-xs space-y-4">
+          <div class="border-b-2 border-slate-900 pb-2 flex justify-between items-end">
+            <div>
+              <h1 class="text-lg font-bold">รายงานคลังสินค้าคงเหลือ (stock DGS26)</h1>
+              <p class="text-slate-600">จำนวนรายการที่แสดง: ${list.length} SKU</p>
+            </div>
+            <div class="text-xs text-slate-500">วันที่พิมพ์: ${new Date().toLocaleString("th-TH")}</div>
+          </div>
+          <table class="w-full border-collapse border border-slate-300">
             <thead>
-              <tr style="background:#eee;">
-                <th style="border:1px solid #333; padding:5px; width:35px;">#</th>
-                <th style="border:1px solid #333; padding:5px; width:125px;">Barcode</th>
-                <th style="border:1px solid #333; padding:5px;">ชื่อสินค้า</th>
-                <th style="border:1px solid #333; padding:5px; width:90px;">แบรนด์</th>
-                <th style="border:1px solid #333; padding:5px; width:75px;">พร้อมขาย</th>
-                <th style="border:1px solid #333; padding:5px; width:75px;">ตัดออนไลน์</th>
+              <tr class="bg-slate-100 border-b border-slate-300">
+                <th class="py-1.5 px-2 w-10">#</th>
+                <th class="py-1.5 px-2">Barcode</th>
+                <th class="py-1.5 px-2">ชื่อสินค้า</th>
+                <th class="py-1.5 px-2">แบรนด์</th>
+                <th class="py-1.5 px-2 text-center">พร้อมขาย</th>
+                <th class="py-1.5 px-2 text-center">Stock ออนไลน์</th>
               </tr>
             </thead>
             <tbody>${rows}</tbody>
@@ -4012,31 +4076,37 @@
 
     function printHistoryReportA4() {
       const logs = getFilteredHistory();
-      const rows = logs.map((l, i) => `
-        <tr>
-          <td style="border:1px solid #333; padding:5px; text-align:center;">${i + 1}</td>
-          <td style="border:1px solid #333; padding:5px; font-family:monospace;">${l.timestamp}</td>
-          <td style="border:1px solid #333; padding:5px;">${l.type}</td>
-          <td style="border:1px solid #333; padding:5px; font-family:monospace;">${l.refNo}</td>
-          <td style="border:1px solid #333; padding:5px;">[${l.sku}] ${l.itemName}</td>
-          <td style="border:1px solid #333; padding:5px; text-align:center; font-weight:bold;">${l.deltaQty > 0 ? "+" + l.deltaQty : l.deltaQty}</td>
-          <td style="border:1px solid #333; padding:5px; text-align:center;">${l.beforeOnline} → ${l.afterOnline}</td>
+      const rows = logs.map(l => `
+        <tr class="border-b border-slate-300">
+          <td class="py-1.5 px-2 font-mono text-[10px]">${l.timestamp}</td>
+          <td class="py-1.5 px-2 font-bold">${l.type}</td>
+          <td class="py-1.5 px-2 font-mono">${l.refNo}</td>
+          <td class="py-1.5 px-2">${l.sku} — ${l.itemName}</td>
+          <td class="py-1.5 px-2 text-center font-bold">${l.deltaQty > 0 ? `+${l.deltaQty}` : l.deltaQty}</td>
+          <td class="py-1.5 px-2 text-center font-mono">${l.beforeOnline} → ${l.afterOnline}</td>
+          <td class="py-1.5 px-2">${l.note || "-"}</td>
         </tr>
       `).join("");
 
-      triggerA4Print(`
-        <div style="font-family:'Prompt',sans-serif; font-size:11px;">
-          <h2 style="margin:0 0 8px 0; font-size:18px;">รายงานประวัติความเคลื่อนไหวสต็อกย้อนหลัง (Stock Movement Report)</h2>
-          <table style="width:100%; border-collapse:collapse;">
+      triggerPrintHtml(`
+        <div class="p-4 text-xs space-y-4">
+          <div class="border-b-2 border-slate-900 pb-2 flex justify-between items-end">
+            <div>
+              <h1 class="text-lg font-bold">รายงานประวัติความเคลื่อนไหวสต็อกย้อนหลัง (STOCK MOVEMENT LOG)</h1>
+              <p class="text-slate-600">จำนวนรายการ: ${logs.length} รายการ</p>
+            </div>
+            <div class="text-xs text-slate-500">วันที่พิมพ์: ${new Date().toLocaleString("th-TH")}</div>
+          </div>
+          <table class="w-full border-collapse border border-slate-300 text-[11px]">
             <thead>
-              <tr style="background:#eee;">
-                <th style="border:1px solid #333; padding:5px; width:35px;">#</th>
-                <th style="border:1px solid #333; padding:5px; width:120px;">วัน-เวลา</th>
-                <th style="border:1px solid #333; padding:5px; width:80px;">ประเภท</th>
-                <th style="border:1px solid #333; padding:5px; width:115px;">เลขอ้างอิง</th>
-                <th style="border:1px solid #333; padding:5px;">สินค้า</th>
-                <th style="border:1px solid #333; padding:5px; width:55px;">+/-</th>
-                <th style="border:1px solid #333; padding:5px; width:85px;">ก่อน → หลัง</th>
+              <tr class="bg-slate-100 border-b border-slate-300">
+                <th class="py-1.5 px-2">วัน-เวลา</th>
+                <th class="py-1.5 px-2">ประเภท</th>
+                <th class="py-1.5 px-2">อ้างอิง</th>
+                <th class="py-1.5 px-2">สินค้า</th>
+                <th class="py-1.5 px-2 text-center">เปลี่ยน</th>
+                <th class="py-1.5 px-2 text-center">ก่อน → หลัง</th>
+                <th class="py-1.5 px-2">หมายเหตุ</th>
               </tr>
             </thead>
             <tbody>${rows}</tbody>
@@ -4045,18 +4115,87 @@
       `);
     }
 
+    function printDailyOrdersReport() {
+      const selectedSet = new Set(state.selectedOrderNos || []);
+      const filtered = getFilteredOrders();
+      const targetOrders = selectedSet.size > 0
+        ? filtered.filter(o => selectedSet.has(o.orderNo))
+        : filtered;
+
+      if (targetOrders.length === 0) {
+        showToast("ไม่มีรายการออเดอร์สำหรับพิมพ์", "warning");
+        return;
+      }
+
+      const grandTotal = targetOrders.reduce((sum, o) => sum + (isOrderExcluded(o) ? 0 : getOrderNetTotal(o)), 0);
+      const rowsHtml = targetOrders.map((o, idx) => {
+        const excluded = isOrderExcluded(o);
+        const total = getOrderNetTotal(o);
+        const itemsText = (o.items || []).map(it => `${it.sku} • ${it.name} (x${it.qty})`).join("<br/>");
+        const statusText = excluded
+          ? `คัดออก (${o.returnStatus || o.orderStatus})`
+          : o.packed ? "ตัดสต็อก & แพ็กแล้ว" : o.stockConfirmed ? "ตัดสต็อกแล้ว" : "รอตัดสต็อก";
+
+        return `
+          <tr class="border-b border-slate-300 ${excluded ? "bg-rose-50/40 text-slate-500" : ""}">
+            <td class="py-2 px-2 text-center">${idx + 1}</td>
+            <td class="py-2 px-2 font-mono font-bold">${o.orderNo}<div class="text-[10px] font-normal text-slate-500">${o.orderDate}</div></td>
+            <td class="py-2 px-2 font-mono text-[10px]">${o.invoiceNo || "-"}<div class="text-indigo-800 font-bold">S/A: ${o.saCode || "-"}</div></td>
+            <td class="py-2 px-2">${getShopName(o.shopCode)}</td>
+            <td class="py-2 px-2 text-[11px]">${itemsText}</td>
+            <td class="py-2 px-2"><strong>${o.recipientName}</strong><div class="font-mono text-[10px] text-slate-500">${o.courier} • ${o.trackingNo || "-"}</div></td>
+            <td class="py-2 px-2 text-right font-mono font-bold">฿${total.toLocaleString()}</td>
+            <td class="py-2 px-2 text-center text-[10px] font-semibold">${statusText}</td>
+          </tr>
+        `;
+      }).join("");
+
+      triggerPrintHtml(`
+        <div class="p-4 text-xs space-y-4">
+          <div class="border-b-2 border-slate-900 pb-3 flex justify-between items-end">
+            <div>
+              <h1 class="text-lg font-bold">รายงานออเดอร์รายวัน & สถานะตัดสต็อก (DAILY ORDERS REPORT)</h1>
+              <p class="text-slate-600">บริษัท ดิจิตอลเซิร์ฟ จำกัด • จำนวนที่พิมพ์: ${targetOrders.length} ออเดอร์ ${selectedSet.size > 0 ? "(เฉพาะรายการที่เลือก)" : "(ตามตัวกรองปัจจุบัน)"}</p>
+            </div>
+            <div class="text-right">
+              <div class="text-xs text-slate-500">วันที่พิมพ์: ${new Date().toLocaleString("th-TH")}</div>
+              <div class="text-sm font-bold mt-0.5">ยอดรวมออเดอร์ปกติ: ฿${grandTotal.toLocaleString()}</div>
+            </div>
+          </div>
+          <table class="w-full border-collapse border border-slate-300 text-[11px]">
+            <thead>
+              <tr class="bg-slate-100 border-b border-slate-300">
+                <th class="py-2 px-2 w-9 text-center">#</th>
+                <th class="py-2 px-2">เลขที่ออเดอร์</th>
+                <th class="py-2 px-2">Invoice / S/A</th>
+                <th class="py-2 px-2">ร้านค้า</th>
+                <th class="py-2 px-2">รายการสินค้า</th>
+                <th class="py-2 px-2">ลูกค้า & ขนส่ง</th>
+                <th class="py-2 px-2 text-right">ยอดสุทธิ</th>
+                <th class="py-2 px-2 text-center">สถานะ</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+      `);
+    }
+
     // =========================================================================
-    // 12. REAL EXCEL (.XLSX) IMPORT & EXPORT (SHEETJS)
+    // 11. REAL EXCEL (.xlsx) IMPORT & MULTI-SHEET EXPORT (SheetJS)
     // =========================================================================
     function openImportModal(mode) {
       currentImportMode = mode;
       document.getElementById("excel-file-input").value = "";
+      const stockModeBox = document.getElementById("import-stock-mode-box");
       if (mode === "TOSHIP") {
-        document.getElementById("import-modal-title").textContent = "นำเข้าไฟล์ออเดอร์รายวัน (Order.toship / Data ai .xlsx)";
-        document.getElementById("import-modal-desc").textContent = "รองรับไฟล์ Export จาก Shopee/Lazada หรือไฟล์รวมยอดขาย ระบบจะคัดกรองออเดอร์ที่มีสถานะ 'ยกเลิก' หรือ 'ขอคืนเงิน/คืนสินค้า' ออกให้อัตโนมัติ";
+        if (stockModeBox) stockModeBox.classList.add("hidden");
+        document.getElementById("import-modal-title").textContent = "นำเข้าไฟล์ออเดอร์รายวัน (.xlsx / .csv)";
+        document.getElementById("import-modal-desc").textContent = "รองรับไฟล์ Export จาก Shopee / Lazada ที่มีคอลัมน์ Order ID, SKU / Barcode, Product Name, Quantity, Price, Order Status, Return Status, Recipient Name, Address, Tracking Number";
       } else {
-        document.getElementById("import-modal-title").textContent = "นำเข้าฐานข้อมูลสต็อก (stock ai .xlsx / stock DGS26)";
-        document.getElementById("import-modal-desc").textContent = "อัปโหลดไฟล์ Excel ที่มีคอลัมน์ Product Code / Barcode, Product Name, แบรนด์, คงเหลือพร้อมขาย และ Stock DGS ตัด ออนไลน์";
+        if (stockModeBox) stockModeBox.classList.remove("hidden");
+        document.getElementById("import-modal-title").textContent = "ล้างสต็อกเดิม & นำเข้าสต็อกใหม่ (stock update ai_2.xlsx / .csv)";
+        document.getElementById("import-modal-desc").textContent = "เลือกได้ว่าจะ 'ล้างสต็อกเดิมทั้งหมดแล้วเพิ่มสต็อกใหม่จากไฟล์แทนที่' หรือ 'อัปเดต/เพิ่มต่อท้าย' โดยรองรับคอลัมน์ Barcode / Product Code, SKU, Product Name, Brand, Price, คงเหลือพร้อมขาย, Stock DGS ตัด ออนไลน์";
       }
       document.getElementById("import-modal").classList.remove("hidden");
     }
@@ -4064,109 +4203,20 @@
     function handleExcelFileUpload(event) {
       const file = event.target.files[0];
       if (!file) return;
-
       const reader = new FileReader();
       reader.onload = function (e) {
         try {
           const data = new Uint8Array(e.target.result);
           const workbook = XLSX.read(data, { type: "array" });
-
-          if (currentImportMode === "STOCK") {
-            const sheetName = workbook.SheetNames.find(n => n.toLowerCase().includes("stock")) || workbook.SheetNames[0];
-            const rows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName]);
-            let updated = 0;
-            rows.forEach(r => {
-              const code = String(r["Product Code"] || r["Barcode"] || r["รหัสสินค้า"] || "").trim();
-              const name = String(r["Product Name"] || r["ชื่อสินค้า"] || "").trim();
-              if (!code || !name) return;
-              const brand = String(r["แบรนด์"] || r["Brand"] || "General").trim();
-              const ready = Number(r["คงเหลือพร้อมขาย"] ?? r["Ready"] ?? 0);
-              const online = Number(r["Stock DGS ตัด ออนไลน์"] ?? r["Online"] ?? ready);
-              const price = Number(r["ราคาขาย"] ?? r["Price"] ?? 199);
-
-              const existing = state.stock.find(s => s.code === code);
-              if (existing) {
-                existing.name = name;
-                existing.brand = brand;
-                existing.ready = ready;
-                existing.online = online;
-              } else {
-                state.stock.push({ code, name, brand, price, ready, online });
-              }
-              updated++;
-            });
-            saveState();
-            updateHeaderBadges();
-            populateBrandFilter();
-            renderStockTable();
-            closeModal("import-modal");
-            showToast(`นำเข้าข้อมูลสต็อกสำเร็จ ${updated} รายการ`);
-          } else {
-            const sheetName = workbook.SheetNames.find(n => n.includes("orders") || n.includes("รวมยอดขาย")) || workbook.SheetNames[0];
-            const rows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName]);
-            const orderMap = {};
-
-            rows.forEach(r => {
-              const orderNo = String(r["หมายเลขคำสั่งซื้อ"] || r["Order ID"] || r["เลขที่ออเดอร์"] || "").trim();
-              if (!orderNo) return;
-
-              const status = String(r["สถานะการสั่งซื้อ"] || "ที่ต้องจัดส่ง").trim();
-              const retStatus = String(r["สถานะการคืนเงินหรือคืนสินค้า"] || "").trim();
-              const retQty = Number(r["จำนวนที่ส่งคืน"] || 0);
-              const sku = String(r["เลขอ้างอิง SKU (SKU Reference No.)"] || r["Barcode"] || r["รหัสสินค้า"] || "UNKNOWN").trim();
-              const prodName = String(r["ชื่อสินค้า"] || r["Product Name"] || sku).trim();
-              const qty = Math.max(1, Number(r["จำนวน"] || r["Qty"] || 1));
-              const price = Number(r["ราคาขายสุทธิ"] || r["ราคาขาย"] || 199);
-              const recipient = String(r["ชื่อผู้รับ"] || "ลูกค้าออนไลน์").trim();
-              const addr = `${r["ที่อยู่ในการจัดส่ง"] || ""} ${r["จังหวัด"] || ""} ${r["รหัสไปรษณีย์"] || ""}`.trim() || "ประเทศไทย";
-              const courier = String(r["ตัวเลือกการจัดส่ง"] || "SPX Express").trim();
-              const tracking = String(r["หมายเลขติดตามพัสดุ"] || "").trim();
-
-              if (!orderMap[orderNo]) {
-                orderMap[orderNo] = {
-                  orderNo,
-                  orderDate: "2026-12-10",
-                  shopCode: "SHOPEE_DGS",
-                  orderStatus: status,
-                  returnStatus: retStatus,
-                  returnedQty: retQty,
-                  recipientName: recipient,
-                  taxId: "",
-                  branch: "สำนักงานใหญ่",
-                  address: addr,
-                  courier,
-                  trackingNo: tracking,
-                  boxCount: 1,
-                  stockConfirmed: false,
-                  packed: false,
-                  items: []
-                };
-              }
-              orderMap[orderNo].items.push({
-                sku,
-                name: prodName,
-                brand: "Imported",
-                qty,
-                unitPrice: qty > 0 ? price / qty : price,
-                scannedQty: 0
-              });
-            });
-
-            const importedList = Object.values(orderMap);
-            let added = 0, excludedCount = 0;
-            importedList.forEach(ord => {
-              if (isOrderExcluded(ord)) excludedCount++;
-              if (!state.orders.some(o => o.orderNo === ord.orderNo)) {
-                state.orders.unshift(ord);
-                added++;
-              }
-            });
-
-            saveState();
-            renderTriageTable();
-            closeModal("import-modal");
-            showToast(`นำเข้าออเดอร์ใหม่ ${added} รายการ (คัดกรองออเดอร์ยกเลิก/คืนสินค้า ${excludedCount} รายการ)`);
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: "" });
+          if (!rows.length) {
+            showToast("ไม่พบข้อมูลในไฟล์ Excel", "error");
+            return;
           }
+          if (currentImportMode === "STOCK") importStockRows(rows);
+          else importOrderRows(rows);
+          closeModal("import-modal");
         } catch (err) {
           console.error(err);
           showToast("ไม่สามารถอ่านไฟล์ Excel ได้ กรุณาตรวจสอบรูปแบบไฟล์", "error");
@@ -4175,59 +4225,225 @@
       reader.readAsArrayBuffer(file);
     }
 
+    function pickField(row, keys, fallback = "") {
+      for (const k of keys) {
+        if (row[k] !== undefined && String(row[k]).trim() !== "") return String(row[k]).trim();
+        const foundKey = Object.keys(row).find(rk => rk.toLowerCase().trim() === k.toLowerCase().trim());
+        if (foundKey && String(row[foundKey]).trim() !== "") return String(row[foundKey]).trim();
+      }
+      return fallback;
+    }
+
+    function importStockRows(rows) {
+      const replaceModeEl = document.getElementById("import-stock-replace-mode");
+      const replaceAll = replaceModeEl ? replaceModeEl.value === "REPLACE_ALL" : true;
+      const oldTotalOnline = (state.stock || []).reduce((sum, s) => sum + Number(s.online || 0), 0);
+      const oldSkuCount = (state.stock || []).length;
+
+      if (replaceAll) {
+        state.stock = [];
+      }
+
+      let added = 0, updated = 0;
+      rows.forEach(r => {
+        const code = pickField(r, ["Barcode", "Product Code", "รหัสสินค้า", "SKU", "code"]);
+        if (!code) return;
+        const skuCode = pickField(r, ["SKU", "SKU Code", "รหัสอ้างอิง", "sku"], code);
+        const name = pickField(r, ["Product Name", "ชื่อสินค้า", "Item Name", "name"], code);
+        const brand = pickField(r, ["Brand", "แบรนด์", "brand"], "General");
+        const price = Number(pickField(r, ["Price", "ราคาขาย", "ราคา", "price"], "0").replace(/,/g, "")) || 0;
+        const minStock = Number(pickField(r, ["Min Stock", "ขั้นต่ำ", "minStock"], "15").replace(/,/g, "")) || 15;
+        const ready = Number(pickField(r, ["คงเหลือพร้อมขาย", "Ready Stock", "Ready", "พร้อมขาย", "คงเหลือ"], "0").replace(/,/g, "")) || 0;
+        const online = Number(pickField(r, ["Stock DGS ตัด ออนไลน์", "Online Stock", "Online", "สต็อกออนไลน์"], String(ready)).replace(/,/g, "")) || 0;
+
+        const existing = !replaceAll ? state.stock.find(s => s.code === code) : null;
+        if (existing) {
+          existing.sku = skuCode;
+          existing.name = name;
+          existing.brand = brand;
+          existing.price = price;
+          existing.minStock = minStock;
+          existing.ready = ready;
+          existing.online = online;
+          updated++;
+        } else {
+          state.stock.push({ code, sku: skuCode, name, brand, price, minStock, ready, online });
+          added++;
+        }
+      });
+
+      const newTotalOnline = (state.stock || []).reduce((sum, s) => sum + Number(s.online || 0), 0);
+      appendMovementLog({
+        type: "ADJUST",
+        refNo: replaceAll ? "REPLACE-STOCK" : "IMPORT-STOCK",
+        shopOrSource: replaceAll ? "ล้างสต็อกเดิมและเพิ่มสต็อกใหม่จากไฟล์" : "นำเข้าอัปเดตสต็อกสินค้า",
+        sku: "BATCH-STOCK",
+        itemName: replaceAll
+          ? `ล้างสต็อกเดิม (${oldSkuCount} SKU) และเพิ่มสต็อกใหม่ (${added} SKU)`
+          : `อัปเดต ${updated} SKU / เพิ่มใหม่ ${added} SKU`,
+        brand: "Master Stock",
+        deltaQty: newTotalOnline - oldTotalOnline,
+        beforeOnline: oldTotalOnline,
+        afterOnline: newTotalOnline,
+        note: replaceAll ? "ล้างข้อมูลสต็อกสินค้าคงคลังเดิมออกแล้วเพิ่มรายการใหม่แทนที่" : "นำเข้าข้อมูลสต็อกจากไฟล์"
+      });
+
+      saveState();
+      updateHeaderBadges();
+      populateBrandFilter();
+      renderStockTable();
+      if (state.activeSubTab === "inbound") populateInboundProductSelect();
+      if (state.activeSubTab === "history") renderHistoryTable();
+      showToast(
+        replaceAll
+          ? `ล้างสต็อกเดิมออกแล้ว และเพิ่มสต็อกสินค้าใหม่ ${added} SKU เรียบร้อยแล้ว`
+          : `นำเข้าสต็อกสำเร็จ: เพิ่มใหม่ ${added} SKU, อัปเดต ${updated} SKU`
+      );
+    }
+
+    function importOrderRows(rows) {
+      const grouped = {};
+      rows.forEach(r => {
+        const orderNo = pickField(r, ["Order ID", "หมายเลขคำสั่งซื้อ", "Order No", "orderNo"]);
+        if (!orderNo) return;
+        if (!grouped[orderNo]) {
+          grouped[orderNo] = {
+            orderNo,
+            invoiceNo: pickField(r, ["Invoice No", "เลขที่ Invoice", "invoiceNo"], ""),
+            saCode: pickField(r, ["S/A", "SA", "saCode"], ""),
+            orderDate: pickField(r, ["Order Date", "วันที่สั่งซื้อ", "orderDate"], "2026-12-10").slice(0, 10),
+            shopCode: pickField(r, ["Shop", "ร้านค้า", "shopCode"], "SHOPEE_DGS"),
+            orderStatus: pickField(r, ["Order Status", "สถานะคำสั่งซื้อ", "Status"], "ที่ต้องจัดส่ง"),
+            returnStatus: pickField(r, ["Return Status", "สถานะการคืนเงิน/คืนสินค้า", "Return"], ""),
+            returnedQty: Number(pickField(r, ["Returned Qty", "จำนวนที่คืน"], "0")) || 0,
+            recipientName: pickField(r, ["Recipient Name", "ชื่อผู้รับ", "Customer"], "ลูกค้าออนไลน์"),
+            taxId: pickField(r, ["Tax ID", "เลขผู้เสียภาษี"], ""),
+            branch: pickField(r, ["Branch", "สาขา"], "สำนักงานใหญ่"),
+            address: pickField(r, ["Address", "ที่อยู่จัดส่ง", "Buyer Address"], "กรุงเทพมหานคร"),
+            courier: pickField(r, ["Shipping Provider", "ขนส่ง", "Courier"], "SPX Express"),
+            trackingNo: pickField(r, ["Tracking Number", "เลขพัสดุ", "Tracking"], ""),
+            boxCount: 1,
+            stockConfirmed: false,
+            packed: false,
+            items: []
+          };
+        }
+        const sku = pickField(r, ["SKU Reference No.", "Barcode", "SKU", "รหัสสินค้า"], "UNKNOWN");
+        const name = pickField(r, ["Product Name", "ชื่อสินค้า", "Item Name"], sku);
+        const qty = Math.max(1, Number(pickField(r, ["Quantity", "จำนวน", "Qty"], "1")) || 1);
+        const unitPrice = Number(pickField(r, ["Deal Price", "ราคาขาย", "Price", "Unit Price"], "0").replace(/,/g, "")) || 0;
+        const stk = state.stock.find(s => s.code === sku);
+        grouped[orderNo].items.push({
+          sku,
+          name: stk ? stk.name : name,
+          brand: stk ? stk.brand : "General",
+          qty,
+          unitPrice: unitPrice || (stk ? stk.price : 0),
+          scannedQty: 0
+        });
+      });
+
+      const newOrders = Object.values(grouped);
+      if (!newOrders.length) {
+        showToast("ไม่พบเลขที่คำสั่งซื้อในไฟล์", "error");
+        return;
+      }
+
+      let excludedCount = 0;
+      newOrders.forEach(no => {
+        if (isOrderExcluded(no)) excludedCount++;
+        const idx = state.orders.findIndex(o => o.orderNo === no.orderNo);
+        if (idx !== -1) state.orders[idx] = no;
+        else state.orders.unshift(no);
+      });
+
+      saveState();
+      updateHeaderBadges();
+      renderTriageTable();
+      showToast(`นำเข้าออเดอร์สำเร็จ ${newOrders.length} บิล (คัดกรองยกเลิก/คืนสินค้าออกอัตโนมัติ ${excludedCount} บิล)`);
+    }
+
     function exportFullWorkbook() {
       const wb = XLSX.utils.book_new();
 
-      const stockRows = state.stock.map(s => ({
-        "Product Code": s.code,
+      const stockSheetData = state.stock.map(s => ({
+        "Barcode / Product Code": s.code,
         "SKU": s.sku || s.code,
         "Product Name": s.name,
-        "แบรนด์": s.brand,
-        "ราคาขาย": s.price,
-        "จุดสั่งซื้อขั้นต่ำ": s.minStock ?? 15,
+        "Brand": s.brand,
+        "Price": s.price,
+        "Min Stock": s.minStock ?? 15,
         "คงเหลือพร้อมขาย": s.ready,
         "Stock DGS ตัด ออนไลน์": s.online
       }));
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(stockRows), "stock DGS26");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(stockSheetData), "stock DGS26");
 
-      const orderRows = [];
+      const ordersFlatData = [];
       state.orders.forEach(o => {
         (o.items || []).forEach(it => {
-          orderRows.push({
-            "หมายเลขคำสั่งซื้อ": o.orderNo,
-            "วันที่สั่งซื้อ": o.orderDate,
-            "ร้านค้า": getShopName(o.shopCode),
-            "สถานะการสั่งซื้อ": o.orderStatus,
-            "สถานะคืนสินค้า": o.returnStatus,
-            "สถานะตัดสต็อก": isOrderExcluded(o) ? "คัดออก (ห้ามส่ง)" : o.stockConfirmed ? "ตัดสต็อกแล้ว" : "รอตัดสต็อก",
-            "Barcode": it.sku,
-            "ชื่อสินค้า": it.name,
-            "จำนวน": it.qty,
-            "ยอดรวม": it.qty * it.unitPrice,
-            "ผู้รับ": o.recipientName,
-            "Tracking": o.trackingNo
+          ordersFlatData.push({
+            "Order No": o.orderNo,
+            "Invoice No": o.invoiceNo || "",
+            "S/A": o.saCode || "",
+            "Order Date": o.orderDate,
+            "Shop": getShopName(o.shopCode),
+            "Order Status": o.orderStatus,
+            "Return Status": o.returnStatus,
+            "Excluded": isOrderExcluded(o) ? "YES" : "NO",
+            "Stock Confirmed": o.stockConfirmed ? "YES" : "NO",
+            "Packed": o.packed ? "YES" : "NO",
+            "SKU / Barcode": it.sku,
+            "Product Name": it.name,
+            "Qty": it.qty,
+            "Unit Price": it.unitPrice,
+            "Line Total": it.qty * it.unitPrice,
+            "Recipient": o.recipientName,
+            "Courier": o.courier,
+            "Tracking No": o.trackingNo
           });
         });
       });
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(orderRows), "Daily_Orders");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(ordersFlatData), "Daily_Orders");
 
-      const logRows = state.movementLogs.map(l => ({
-        "วัน-เวลา": l.timestamp,
-        "ประเภท": l.type,
-        "เอกสารอ้างอิง": l.refNo,
-        "ร้านค้า/แหล่งที่มา": l.shopOrSource,
+      const logsData = state.movementLogs.map(l => ({
+        "Timestamp": l.timestamp,
+        "Type": l.type,
+        "Ref No": l.refNo,
+        "Shop / Source": l.shopOrSource,
         "Barcode": l.sku,
-        "ชื่อสินค้า": l.itemName,
-        "แบรนด์": l.brand,
-        "เปลี่ยนแปลง": l.deltaQty,
-        "ยอดก่อนหน้า": l.beforeOnline,
-        "ยอดคงเหลือ": l.afterOnline,
-        "หมายเหตุ": l.note
+        "Product Name": l.itemName,
+        "Brand": l.brand,
+        "Delta Qty": l.deltaQty,
+        "Before Online": l.beforeOnline,
+        "After Online": l.afterOnline,
+        "Note": l.note
       }));
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(logRows), "Stock_Movement_Log");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(logsData), "Stock_Movement_Log");
 
-      XLSX.writeFile(wb, `DGS_WMS_Stock_Report_${new Date().toISOString().slice(0, 10)}.xlsx`);
-      showToast("ส่งออกไฟล์ Excel (.xlsx) ครบทั้ง 3 ชีตเรียบร้อยแล้ว");
+      const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+      XLSX.writeFile(wb, `DGS_WMS_Backup_${dateStr}.xlsx`);
+      showToast("ดาวน์โหลดไฟล์ Excel (.xlsx) ครบทั้ง 3 ชีตเรียบร้อยแล้ว");
+    }
+
+    function downloadJsonSnapshot() {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        company: DEFAULT_SELLER_INFO.sellerName,
+        stock: state.stock || [],
+        orders: state.orders || [],
+        movementLogs: state.movementLogs || []
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+      a.href = url;
+      a.download = `DGS_WMS_Snapshot_${dateStr}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("ดาวน์โหลดไฟล์สำรองข้อมูล (.json) เรียบร้อยแล้ว");
     }
 
     function openResetModal() {
@@ -4238,15 +4454,77 @@
       localStorage.removeItem(STORAGE_KEY);
       initDefaultSeedState();
       closeModal("reset-modal");
+      populateShopDropdowns();
+      updateHeaderBadges();
       switchPart("PART_1");
-      updateCloudStatusIndicator();
-      showToast("รีเซ็ตข้อมูลตัวอย่างตั้งต้นทั้งหมดเรียบร้อยแล้ว", "warning");
+      renderTriageTable();
+      showToast("รีเซ็ตข้อมูลตัวอย่างทั้งหมดเรียบร้อยแล้ว");
     }
 
     // =========================================================================
-    // 12B. MULTI-USER CLOUD SYNC (GOOGLE SHEETS APPS SCRIPT & ZOHO WEBHOOK)
+    // 12. MULTI-USER CLOUD SYNC (GOOGLE SHEETS APPS SCRIPT & ZOHO WEBHOOK)
     // =========================================================================
-    function getCloudConfig() {
+    function updateCloudIndicator() {
+      const cfg = state.cloudConfig || {};
+      const dot = document.getElementById("cloud-status-dot");
+      const lastSyncText = document.getElementById("cloud-last-sync-text");
+      const syncBadge = document.getElementById("cloud-sync-badge");
+      const driveLink = document.getElementById("cloud-drive-folder-link");
+      const hasUrl = Boolean(cfg.endpointUrl && cfg.endpointUrl.trim());
+
+      if (driveLink) {
+        if (cfg.lastBackupFolderUrl) {
+          driveLink.href = cfg.lastBackupFolderUrl;
+          driveLink.classList.remove("hidden");
+        } else {
+          driveLink.classList.add("hidden");
+        }
+      }
+
+      if (dot) {
+        dot.className = `w-2 h-2 rounded-full ${hasUrl ? "bg-emerald-400" : "bg-amber-300"}`;
+        dot.title = hasUrl ? "ตั้งค่า Endpoint แล้ว" : "ยังไม่ได้ตั้งค่า Endpoint";
+      }
+
+      if (lastSyncText) {
+        lastSyncText.textContent = cfg.lastSyncAt ? `${cfg.lastSyncAt} (${cfg.lastSyncStatus || "OK"})` : "ยังไม่เคยซิงก์";
+      }
+
+      if (syncBadge) {
+        if (!hasUrl) {
+          syncBadge.className = "px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold";
+          syncBadge.textContent = "Offline / Local Only";
+        } else if (cfg.lastSyncStatus === "ERROR") {
+          syncBadge.className = "px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-semibold";
+          syncBadge.textContent = "ซิงก์ล่าสุดผิดพลาด";
+        } else {
+          syncBadge.className = "px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold";
+          syncBadge.textContent = cfg.provider === "ZOHO_WEBHOOK" ? "Zoho Connected" : "Google Sheets Connected";
+        }
+      }
+    }
+
+    function handleCloudProviderChange() {
+      const provider = document.getElementById("cloud-provider").value;
+      const hintEl = document.getElementById("cloud-provider-hint");
+      if (!hintEl) return;
+
+      if (provider === "ZOHO_WEBHOOK") {
+        hintEl.innerHTML = `
+          <div><strong>วิธีใช้กับ Zoho Creator / Zoho Flow:</strong></div>
+          <div>1. วาง <strong>Webhook URL</strong> หรือ <strong>Custom API URL</strong> ลงในช่อง Endpoint URL</div>
+          <div>2. ระบบจะส่ง JSON ที่มี <code>action</code> (<code>syncAll</code> หรือ <code>saveTaxInvoice</code>), <code>stock</code>, <code>orders</code>, <code>movementLogs</code> และ <code>operator</code></div>
+        `;
+      } else {
+        hintEl.innerHTML = `
+          <div><strong>วิธีใช้กับ Google Sheets + Google Drive (แยกโฟลเดอร์อัตโนมัติ):</strong></div>
+          <div>1. วาง <strong>Web App URL</strong> (ลงท้ายด้วย <code>/exec</code>) จาก Google Apps Script ลงในช่อง Endpoint URL</div>
+          <div>2. กด <strong>ดึงข้อมูล</strong> เพื่ออ่านข้อมูลล่าสุด หรือกด <strong>ซิงก์ขึ้น / แบคอัพ Drive</strong> เพื่อบันทึกชีตและสร้างโฟลเดอร์สำรองแยกตามวันที่บน Google Drive</div>
+        `;
+      }
+    }
+
+    function openCloudSyncModal() {
       if (!state.cloudConfig) {
         state.cloudConfig = {
           provider: "GOOGLE_SHEETS",
@@ -4256,51 +4534,11 @@
           operator: "เครื่องหลัก (WMS)",
           autoPullOnLoad: false,
           lastSyncAt: "",
-          lastSyncStatus: "IDLE"
+          lastSyncStatus: "IDLE",
+          lastBackupFolderUrl: ""
         };
       }
-      return state.cloudConfig;
-    }
-
-    function updateCloudStatusIndicator() {
-      const cfg = getCloudConfig();
-      const dot = document.getElementById("cloud-status-dot");
-      const lastTxt = document.getElementById("cloud-last-sync-text");
-      const badge = document.getElementById("cloud-sync-badge");
-
-      if (dot) {
-        if (!cfg.endpointUrl) {
-          dot.className = "w-2 h-2 rounded-full bg-amber-300";
-          dot.title = "ยังไม่ได้ตั้งค่า Endpoint URL";
-        } else if (cfg.lastSyncStatus === "ERROR") {
-          dot.className = "w-2 h-2 rounded-full bg-rose-400";
-          dot.title = "ซิงก์ล่าสุดไม่สำเร็จ";
-        } else {
-          dot.className = "w-2 h-2 rounded-full bg-emerald-300";
-          dot.title = `เชื่อมต่อแล้ว (${cfg.provider})`;
-        }
-      }
-
-      if (lastTxt) {
-        lastTxt.textContent = cfg.lastSyncAt ? `${cfg.lastSyncAt} (${cfg.provider})` : "ยังไม่เคยซิงก์";
-      }
-
-      if (badge) {
-        if (!cfg.endpointUrl) {
-          badge.className = "px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold";
-          badge.textContent = "Offline / Local Only";
-        } else if (cfg.lastSyncStatus === "ERROR") {
-          badge.className = "px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-semibold";
-          badge.textContent = "Sync Error";
-        } else {
-          badge.className = "px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold";
-          badge.textContent = "Connected";
-        }
-      }
-    }
-
-    function openCloudSyncModal() {
-      const cfg = getCloudConfig();
+      const cfg = state.cloudConfig;
       document.getElementById("cloud-provider").value = cfg.provider || "GOOGLE_SHEETS";
       document.getElementById("cloud-operator").value = cfg.operator || "";
       document.getElementById("cloud-endpoint-url").value = cfg.endpointUrl || "";
@@ -4308,112 +4546,124 @@
       document.getElementById("cloud-post-mode").value = cfg.postMode || "TEXT_PLAIN";
       document.getElementById("cloud-auto-pull-on-load").checked = Boolean(cfg.autoPullOnLoad);
       handleCloudProviderChange();
-      updateCloudStatusIndicator();
+      updateCloudIndicator();
       document.getElementById("cloud-sync-modal").classList.remove("hidden");
       lucide.createIcons();
     }
 
-    function handleCloudProviderChange() {
-      const provider = document.getElementById("cloud-provider").value;
-      const hint = document.getElementById("cloud-provider-hint");
-      if (!hint) return;
-      if (provider === "GOOGLE_SHEETS") {
-        hint.innerHTML = `
-          <div><strong>โหมด Google Sheets (Apps Script Web App):</strong></div>
-          <div>• รองรับทั้ง <strong>ดึงข้อมูลล่าสุด (GET ?action=getAll)</strong> และ <strong>ซิงก์ขึ้นระบบ (POST syncAll / saveTaxInvoice)</strong></div>
-          <div>• วาง URL ของ Web App ที่ Deploy จาก Google Apps Script แล้วตั้งค่า <em>Who has access: Anyone</em></div>
-        `;
-      } else {
-        hint.innerHTML = `
-          <div><strong>โหมด Zoho Creator / Zoho Flow Webhook:</strong></div>
-          <div>• ใช้ส่งข้อมูล (POST) ไปยัง <strong>Zoho Flow Webhook</strong> หรือ <strong>Zoho Creator Custom API / Function</strong></div>
-          <div>• หาก Zoho Endpoint รองรับการดึงข้อมูลด้วย <code>GET ?action=getAll</code> สามารถกดปุ่ม <strong>ดึงข้อมูลล่าสุด (Pull)</strong> ได้ทันที หรือใช้ Zoho Flow รับ Payload ไปอัปเดตตารางใน Zoho Creator / Zoho Books</div>
-        `;
+    function saveCloudConfigOnly() {
+      if (!state.cloudConfig) state.cloudConfig = {};
+      state.cloudConfig.provider = document.getElementById("cloud-provider").value;
+      state.cloudConfig.operator = document.getElementById("cloud-operator").value.trim() || "เครื่องหลัก (WMS)";
+      state.cloudConfig.endpointUrl = document.getElementById("cloud-endpoint-url").value.trim();
+      state.cloudConfig.apiKey = document.getElementById("cloud-api-key").value.trim();
+      state.cloudConfig.postMode = document.getElementById("cloud-post-mode").value;
+      state.cloudConfig.autoPullOnLoad = document.getElementById("cloud-auto-pull-on-load").checked;
+      saveState();
+      updateCloudIndicator();
+    }
+
+    function buildEndpointWithParams(baseUrl, paramsObj) {
+      const url = new URL(baseUrl);
+      Object.entries(paramsObj || {}).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && String(v) !== "") {
+          url.searchParams.set(k, String(v));
+        }
+      });
+      return url.toString();
+    }
+
+    async function postToCloudEndpoint(payloadObj) {
+      const cfg = state.cloudConfig || {};
+      const endpoint = (cfg.endpointUrl || "").trim();
+      if (!endpoint) {
+        throw new Error("ยังไม่ได้ตั้งค่า Endpoint URL ในเมนู 'ซิงก์หลายเครื่อง'");
+      }
+
+      const bodyObj = {
+        ...payloadObj,
+        operator: cfg.operator || "เครื่องหลัก (WMS)",
+        apiKey: cfg.apiKey || ""
+      };
+
+      const isJsonMode = cfg.postMode === "JSON";
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": isJsonMode ? "application/json;charset=utf-8" : "text/plain;charset=utf-8"
+        },
+        body: JSON.stringify(bodyObj)
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status} จากเซิร์ฟเวอร์`);
+      }
+
+      const text = await response.text();
+      try {
+        return JSON.parse(text);
+      } catch (e) {
+        return { ok: true, raw: text };
       }
     }
 
-    function saveCloudConfigOnly() {
-      const cfg = getCloudConfig();
-      cfg.provider = document.getElementById("cloud-provider").value;
-      cfg.operator = document.getElementById("cloud-operator").value.trim() || "เครื่องทำงาน WMS";
-      cfg.endpointUrl = document.getElementById("cloud-endpoint-url").value.trim();
-      cfg.apiKey = document.getElementById("cloud-api-key").value.trim();
-      cfg.postMode = document.getElementById("cloud-post-mode").value;
-      cfg.autoPullOnLoad = document.getElementById("cloud-auto-pull-on-load").checked;
-      saveState();
-      updateCloudStatusIndicator();
-    }
-
-    function buildCloudUrl(action) {
-      const cfg = getCloudConfig();
-      if (!cfg.endpointUrl) return "";
-      const sep = cfg.endpointUrl.includes("?") ? "&" : "?";
-      const keyPart = cfg.apiKey ? `&apiKey=${encodeURIComponent(cfg.apiKey)}` : "";
-      const opPart = cfg.operator ? `&operator=${encodeURIComponent(cfg.operator)}` : "";
-      return `${cfg.endpointUrl}${sep}action=${encodeURIComponent(action)}${keyPart}${opPart}`;
-    }
-
-    function refreshActiveViewAfterPull() {
-      updateHeaderBadges();
-      populateShopDropdowns();
-      populateBrandFilter();
-      populateInboundProductSelect();
-      populatePackOrderDropdown();
-      populateTaxOrderDropdown();
-      if (state.activeSubTab === "triage") renderTriageTable();
-      if (state.activeSubTab === "pickpack") { renderPickList(); renderPackStation(); }
-      if (state.activeSubTab === "inbound") renderInboundQueue();
-      if (state.activeSubTab === "stock") renderStockTable();
-      if (state.activeSubTab === "history") renderHistoryTable();
-      if (state.activeSubTab === "tax") { syncTaxFormToInputs(); renderTaxItemsEditor(); renderTaxPreview(); }
-    }
-
     async function testCloudConnection() {
-      const cfg = getCloudConfig();
-      if (!cfg.endpointUrl) {
+      const cfg = state.cloudConfig || {};
+      const endpoint = (cfg.endpointUrl || "").trim();
+      if (!endpoint) {
         showToast("กรุณากรอก Endpoint URL ก่อนทดสอบการเชื่อมต่อ", "warning");
         return;
       }
       try {
-        const res = await fetch(buildCloudUrl("ping"), { method: "GET" });
-        const data = await res.json().catch(() => ({ ok: res.ok }));
-        if (res.ok && (data.ok === undefined || data.ok === true)) {
-          cfg.lastSyncStatus = "OK";
-          cfg.lastSyncAt = new Date().toLocaleString("th-TH");
-          saveState();
-          updateCloudStatusIndicator();
-          showToast("เชื่อมต่อ Endpoint สำเร็จ พร้อมใช้งานหลายเครื่อง!");
-        } else {
-          cfg.lastSyncStatus = "ERROR";
-          saveState();
-          updateCloudStatusIndicator();
-          showToast(`เชื่อมต่อได้แต่ได้รับสถานะไม่สำเร็จ: ${data.error || res.status}`, "error");
+        const url = buildEndpointWithParams(endpoint, {
+          action: "ping",
+          apiKey: cfg.apiKey || "",
+          operator: cfg.operator || ""
+        });
+        const res = await fetch(url, { method: "GET" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json().catch(() => ({ ok: true }));
+        if (data && data.ok === false) {
+          throw new Error(data.error || "ปลายทางปฏิเสธการเชื่อมต่อ");
         }
-      } catch (err) {
-        cfg.lastSyncStatus = "ERROR";
+        state.cloudConfig.lastSyncAt = new Date().toLocaleString("th-TH");
+        state.cloudConfig.lastSyncStatus = "CONNECTED";
         saveState();
-        updateCloudStatusIndicator();
-        showToast(`เชื่อมต่อไม่สำเร็จ (${err.message}) — ตรวจสอบ URL / สิทธิ์ / CORS`, "error");
+        updateCloudIndicator();
+        showToast("ทดสอบการเชื่อมต่อฐานข้อมูลกลางสำเร็จแล้ว");
+      } catch (err) {
+        state.cloudConfig.lastSyncAt = new Date().toLocaleString("th-TH");
+        state.cloudConfig.lastSyncStatus = "ERROR";
+        saveState();
+        updateCloudIndicator();
+        showToast(`เชื่อมต่อไม่สำเร็จ: ${err.message}`, "error");
       }
     }
 
-    async function pullFromCloud(silent = false) {
-      const cfg = getCloudConfig();
-      if (!cfg.endpointUrl) {
-        if (!silent) showToast("ยังไม่ได้ตั้งค่า Endpoint URL กรุณากด 'ซิงก์หลายเครื่อง' เพื่อตั้งค่า", "warning");
+    async function pullFromCloud() {
+      const cfg = state.cloudConfig || {};
+      const endpoint = (cfg.endpointUrl || "").trim();
+      if (!endpoint) {
+        showToast("กรุณาตั้งค่า Endpoint URL ในปุ่ม 'ซิงก์หลายเครื่อง' ก่อนดึงข้อมูล", "warning");
         return;
       }
       try {
-        const res = await fetch(buildCloudUrl("getAll"), { method: "GET" });
+        const url = buildEndpointWithParams(endpoint, {
+          action: "getAll",
+          apiKey: cfg.apiKey || "",
+          operator: cfg.operator || ""
+        });
+        const res = await fetch(url, { method: "GET" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
-        if (!res.ok || data.ok === false) {
-          throw new Error(data.error || `HTTP ${res.status}`);
+        if (data && data.ok === false) {
+          throw new Error(data.error || "ไม่สามารถดึงข้อมูลจากปลายทางได้");
         }
 
         if (Array.isArray(data.stock) && data.stock.length > 0) {
-          state.stock = data.stock.map((s, idx) => ({
+          state.stock = data.stock.map(s => ({
             code: String(s.code || "").trim(),
-            sku: String(s.sku || s.code || `SKU-${idx + 1}`).trim(),
+            sku: String(s.sku || s.code || "").trim(),
             name: String(s.name || "").trim(),
             brand: String(s.brand || "General").trim(),
             price: Number(s.price || 0),
@@ -4423,21 +4673,24 @@
           })).filter(s => s.code);
         }
 
-        if (Array.isArray(data.orders) && data.orders.length > 0) {
+        if (Array.isArray(data.orders)) {
           state.orders = data.orders.map(o => ({
             orderNo: String(o.orderNo || "").trim(),
-            orderDate: String(o.orderDate || "2026-12-10"),
-            shopCode: String(o.shopCode || "SHOPEE_DGS"),
-            orderStatus: String(o.orderStatus || "ที่ต้องจัดส่ง"),
-            returnStatus: String(o.returnStatus || ""),
+            invoiceNo: String(o.invoiceNo || "").trim(),
+            saCode: String(o.saCode || "").trim(),
+            orderDate: String(o.orderDate || "2026-12-10").slice(0, 10),
+            shopCode: String(o.shopCode || "SHOPEE_DGS").trim(),
+            orderStatus: String(o.orderStatus || "ที่ต้องจัดส่ง").trim(),
+            returnStatus: String(o.returnStatus || "").trim(),
             returnedQty: Number(o.returnedQty || 0),
-            recipientName: String(o.recipientName || ""),
-            taxId: String(o.taxId || ""),
-            branch: String(o.branch || "สำนักงานใหญ่"),
-            address: String(o.address || ""),
-            courier: String(o.courier || ""),
-            trackingNo: String(o.trackingNo || ""),
-            boxCount: Number(o.boxCount || 1),
+            recipientName: String(o.recipientName || "").trim(),
+            taxId: String(o.taxId || "").trim(),
+            branch: String(o.branch || "สำนักงานใหญ่").trim(),
+            phone: String(o.phone || "").trim(),
+            address: String(o.address || "").trim(),
+            courier: String(o.courier || "SPX Express").trim(),
+            trackingNo: String(o.trackingNo || "").trim(),
+            boxCount: Math.max(1, Number(o.boxCount || 1)),
             stockConfirmed: Boolean(o.stockConfirmed),
             packed: Boolean(o.packed),
             items: Array.isArray(o.items) ? o.items : []
@@ -4446,9 +4699,9 @@
 
         if (Array.isArray(data.movementLogs)) {
           state.movementLogs = data.movementLogs.map(l => ({
-            id: String(l.id || `LOG-${Math.random().toString(36).slice(2, 7)}`),
+            id: String(l.id || `LOG-${Date.now()}`),
             timestamp: String(l.timestamp || ""),
-            dateOnly: String(l.dateOnly || ""),
+            dateOnly: String(l.dateOnly || String(l.timestamp || "").slice(0, 10)),
             type: String(l.type || "ADJUST"),
             refNo: String(l.refNo || ""),
             shopOrSource: String(l.shopOrSource || ""),
@@ -4462,134 +4715,130 @@
           }));
         }
 
-        cfg.lastSyncStatus = "OK";
-        cfg.lastSyncAt = new Date().toLocaleString("th-TH");
+        state.cloudConfig.lastSyncAt = new Date().toLocaleString("th-TH");
+        state.cloudConfig.lastSyncStatus = "PULLED";
         saveState();
-        updateCloudStatusIndicator();
-        refreshActiveViewAfterPull();
-        if (!silent) showToast(`ดึงข้อมูลล่าสุดจาก ${cfg.provider} สำเร็จแล้ว`);
+        updateHeaderBadges();
+        updateCloudIndicator();
+        populateShopDropdowns();
+        populateBrandFilter();
+        renderTriageTable();
+        if (state.activeSubTab === "stock") renderStockTable();
+        if (state.activeSubTab === "history") renderHistoryTable();
+        if (state.activeSubTab === "pickpack") { renderPickList(); populatePackOrderDropdown(); renderPackStation(); }
+        if (state.activeSubTab === "inbound") { populateInboundProductSelect(); renderInboundQueue(); }
+        if (state.activeSubTab === "tax") { populateTaxOrderDropdown(); renderTaxPreview(); }
+        showToast("ดึงข้อมูลล่าสุดจากฐานข้อมูลกลางสำเร็จแล้ว");
       } catch (err) {
-        cfg.lastSyncStatus = "ERROR";
+        state.cloudConfig.lastSyncAt = new Date().toLocaleString("th-TH");
+        state.cloudConfig.lastSyncStatus = "ERROR";
         saveState();
-        updateCloudStatusIndicator();
-        if (!silent) showToast(`ดึงข้อมูลไม่สำเร็จ: ${err.message}`, "error");
-      }
-    }
-
-    async function postCloudPayload(payloadObj) {
-      const cfg = getCloudConfig();
-      if (!cfg.endpointUrl) {
-        showToast("ยังไม่ได้ตั้งค่า Endpoint URL กรุณากด 'ซิงก์หลายเครื่อง' ก่อน", "warning");
-        return false;
-      }
-
-      const bodyWithMeta = {
-        ...payloadObj,
-        apiKey: cfg.apiKey || "",
-        provider: cfg.provider,
-        operator: cfg.operator || "WMS User",
-        sentAt: new Date().toISOString()
-      };
-
-      const isJsonMode = cfg.postMode === "JSON";
-      const fetchOptions = {
-        method: "POST",
-        headers: {
-          "Content-Type": isJsonMode ? "application/json;charset=UTF-8" : "text/plain;charset=UTF-8"
-        },
-        body: JSON.stringify(bodyWithMeta)
-      };
-
-      try {
-        const res = await fetch(cfg.endpointUrl, fetchOptions);
-        const text = await res.text();
-        let parsed = null;
-        try { parsed = JSON.parse(text); } catch (e) { parsed = null; }
-
-        if (!res.ok || (parsed && parsed.ok === false)) {
-          throw new Error((parsed && parsed.error) || `HTTP ${res.status}`);
-        }
-        cfg.lastSyncStatus = "OK";
-        cfg.lastSyncAt = new Date().toLocaleString("th-TH");
-        saveState();
-        updateCloudStatusIndicator();
-        return true;
-      } catch (err) {
-        if (cfg.provider === "ZOHO_WEBHOOK") {
-          try {
-            await fetch(cfg.endpointUrl, {
-              method: "POST",
-              mode: "no-cors",
-              headers: { "Content-Type": "text/plain;charset=UTF-8" },
-              body: JSON.stringify(bodyWithMeta)
-            });
-            cfg.lastSyncStatus = "OK";
-            cfg.lastSyncAt = new Date().toLocaleString("th-TH");
-            saveState();
-            updateCloudStatusIndicator();
-            return true;
-          } catch (noCorsErr) {
-            // Fall through to error handling
-          }
-        }
-        cfg.lastSyncStatus = "ERROR";
-        saveState();
-        updateCloudStatusIndicator();
-        showToast(`ซิงก์ข้อมูลไม่สำเร็จ: ${err.message}`, "error");
-        return false;
+        updateCloudIndicator();
+        showToast(`ดึงข้อมูลไม่สำเร็จ: ${err.message}`, "error");
       }
     }
 
     async function pushToCloud() {
-      const ok = await postCloudPayload({
-        action: "syncAll",
-        stock: state.stock,
-        orders: state.orders,
-        movementLogs: state.movementLogs
-      });
-      if (ok) {
-        showToast(`ซิงก์สต็อก, ออเดอร์ และประวัติขึ้น ${getCloudConfig().provider} เรียบร้อยแล้ว`);
+      try {
+        const data = await postToCloudEndpoint({
+          action: "syncAll",
+          replaceStock: true,
+          stock: state.stock,
+          orders: state.orders,
+          movementLogs: state.movementLogs,
+          autoBackup: true
+        });
+        if (data && data.ok === false) {
+          throw new Error(data.error || "ซิงก์ข้อมูลไม่สำเร็จ");
+        }
+        state.cloudConfig.lastSyncAt = new Date().toLocaleString("th-TH");
+        state.cloudConfig.lastSyncStatus = "PUSHED";
+        if (data && data.backup && data.backup.dateFolderUrl) {
+          state.cloudConfig.lastBackupFolderUrl = data.backup.dateFolderUrl;
+        }
+        saveState();
+        updateCloudIndicator();
+        showToast("ซิงก์ข้อมูลขึ้นฐานข้อมูลกลางเรียบร้อยแล้ว");
+      } catch (err) {
+        state.cloudConfig.lastSyncAt = new Date().toLocaleString("th-TH");
+        state.cloudConfig.lastSyncStatus = "ERROR";
+        saveState();
+        updateCloudIndicator();
+        showToast(`ซิงก์ขึ้นไม่สำเร็จ: ${err.message}`, "error");
+      }
+    }
+
+    async function triggerDriveBackupNow() {
+      try {
+        const data = await postToCloudEndpoint({
+          action: "backupNow",
+          stock: state.stock,
+          orders: state.orders,
+          movementLogs: state.movementLogs
+        });
+        if (data && data.ok === false) {
+          throw new Error(data.error || "แบคอัพไม่สำเร็จ");
+        }
+        state.cloudConfig.lastSyncAt = new Date().toLocaleString("th-TH");
+        state.cloudConfig.lastSyncStatus = "OK";
+        if (data.backup && data.backup.dateFolderUrl) {
+          state.cloudConfig.lastBackupFolderUrl = data.backup.dateFolderUrl;
+        }
+        saveState();
+        updateCloudIndicator();
+        const folderHint = data.backup && data.backup.dateStamp ? ` (โฟลเดอร์ ${data.backup.dateStamp})` : "";
+        showToast(`แบคอัพแยกโฟลเดอร์บน Google Drive สำเร็จแล้ว${folderHint}`);
+      } catch (err) {
+        state.cloudConfig.lastSyncAt = new Date().toLocaleString("th-TH");
+        state.cloudConfig.lastSyncStatus = "ERROR";
+        saveState();
+        updateCloudIndicator();
+        showToast(`แบคอัพ Drive ไม่สำเร็จ: ${err.message}`, "error");
       }
     }
 
     async function saveTaxInvoiceToCloud() {
-      const tf = state.taxForm;
+      const tf = state.taxForm || {};
       const rawTotal = (tf.items || []).reduce((s, it) => s + (Number(it.qty || 0) * Number(it.price || 0)), 0);
-      const grandTotal = tf.vatMode === "INC" ? rawTotal : rawTotal * 1.07;
-      const ok = await postCloudPayload({
-        action: "saveTaxInvoice",
-        taxInvoice: {
-          ...tf,
-          grandTotal: Number(grandTotal.toFixed(2))
+      const grandTotal = tf.vatMode === "EXC" ? rawTotal * 1.07 : rawTotal;
+      try {
+        const data = await postToCloudEndpoint({
+          action: "saveTaxInvoice",
+          taxInvoice: {
+            ...tf,
+            grandTotal
+          }
+        });
+        if (data && data.ok === false) {
+          throw new Error(data.error || "บันทึกใบกำกับภาษีไม่สำเร็จ");
         }
-      });
-      if (ok) {
-        showToast(`บันทึกใบกำกับภาษี ${tf.docNo} ขึ้นระบบกลางเรียบร้อยแล้ว`);
+        state.cloudConfig.lastSyncAt = new Date().toLocaleString("th-TH");
+        state.cloudConfig.lastSyncStatus = "TAX_SAVED";
+        saveState();
+        updateCloudIndicator();
+        showToast(`บันทึกใบกำกับภาษีเลขที่ ${tf.docNo || "-"} ขึ้นระบบเรียบร้อยแล้ว`);
+      } catch (err) {
+        showToast(`บันทึกใบกำกับภาษีไม่สำเร็จ: ${err.message}`, "error");
       }
     }
 
     // =========================================================================
-    // 13. INITIALIZE ON WINDOW LOAD
+    // 13. APP INITIALIZATION
     // =========================================================================
-    window.onload = function () {
+    window.addEventListener("DOMContentLoaded", function () {
       loadState();
-      const stockDateEl = document.getElementById("stock-daily-date");
-      if (stockDateEl && !stockDateEl.value) {
-        stockDateEl.value = new Date().toISOString().slice(0, 10);
-      }
       populateShopDropdowns();
       populateBrandFilter();
-      updateCloudStatusIndicator();
-      switchPart(state.activePart || "PART_1");
-      if (state.activeSubTab) {
-        switchSubTab(state.activeSubTab);
-      }
+      updateHeaderBadges();
+      updateCloudIndicator();
+      switchPart("PART_1");
+      renderTriageTable();
       lucide.createIcons();
-      const cfg = getCloudConfig();
-      if (cfg.endpointUrl && cfg.autoPullOnLoad) {
-        pullFromCloud(true);
+
+      if (state.cloudConfig && state.cloudConfig.autoPullOnLoad && state.cloudConfig.endpointUrl) {
+        pullFromCloud();
       }
-    };
+    });
   </script>
 </body>
 </html>
