@@ -592,8 +592,8 @@
               class="w-full px-3 py-2 rounded-xl bg-white border border-emerald-300 focus:outline-none focus:border-emerald-600" />
           </div>
           <div class="sm:col-span-2">
-            <label class="block font-semibold text-slate-700 mb-1">แบรนด์</label>
-            <input type="text" id="quick-sku-brand" list="brand-suggestions" value="Astonish" onkeydown="handleQuickSkuEnter(event)"
+            <label class="block font-semibold text-slate-700 mb-1">แบรนด์ (พิมพ์แบรนด์ใหม่ได้)</label>
+            <input type="text" id="quick-sku-brand" list="brand-suggestions" placeholder="พิมพ์หรือเลือกแบรนด์..." onkeydown="handleQuickSkuEnter(event)"
               class="w-full px-3 py-2 rounded-xl bg-white border border-emerald-300 focus:outline-none focus:border-emerald-600" />
           </div>
           <div class="sm:col-span-1">
@@ -627,17 +627,21 @@
               <i data-lucide="plus-circle" class="w-4 h-4"></i>
               <span>เพิ่มรหัสสินค้าใหม่ (SKU)</span>
             </button>
-            <button onclick="openImportModal('STOCK')" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold flex items-center gap-1.5 transition">
-              <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-              <span>ล้างสต็อกเดิม & นำเข้าใหม่</span>
+            <button onclick="downloadStockExcelForEdit()" title="ดาวน์โหลดไฟล์สต็อก (.xlsx) เพื่อนำไปแก้ไขใน Excel" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold flex items-center gap-1.5 transition">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              <span>ดาวน์โหลดไฟล์สต็อก</span>
+            </button>
+            <button onclick="openUpdateStockConfirmModal()" title="เลือกไฟล์สต็อกที่แก้ไขแล้วเพื่ออัปเดตทับข้อมูลเก่า (มี Pop-up ยืนยันและแบคอัพก่อน)" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 transition">
+              <i data-lucide="upload" class="w-4 h-4"></i>
+              <span>อัปเดตไฟล์สต็อก</span>
             </button>
             <button onclick="printMasterStockA4()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-semibold flex items-center gap-1.5 transition">
               <i data-lucide="printer" class="w-4 h-4"></i>
               <span>พิมพ์รายงานสต็อก</span>
             </button>
-            <button onclick="exportFullWorkbook()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 transition">
-              <i data-lucide="download" class="w-4 h-4"></i>
-              <span>ส่งออก Excel (.xlsx)</span>
+            <button onclick="exportFullWorkbook()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold flex items-center gap-1.5 transition">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+              <span>ส่งออกทั้งหมด (.xlsx)</span>
             </button>
           </div>
         </div>
@@ -954,231 +958,105 @@
   </div>
 
   <!-- 3. Add New Order Modal -->
-  <div id="add-order-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
-    <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <h3 class="font-bold text-base text-slate-900 flex items-center gap-2">
-          <i data-lucide="plus-circle" class="w-5 h-5 text-indigo-600"></i>
-          <span>คีย์ออเดอร์ใหม่เข้าระบบ</span>
-        </h3>
-        <button onclick="closeModal('add-order-modal')" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
-      </div>
-      <div class="grid grid-cols-2 gap-3 text-xs">
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">เลขที่คำสั่งซื้อ</label>
-          <input type="text" id="new-ord-no" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 font-mono font-bold" />
-        </div>
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">ร้านค้า / ช่องทางขาย</label>
-          <select id="new-ord-shop" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300"></select>
-        </div>
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">ชื่อผู้รับ</label>
-          <input type="text" id="new-ord-customer" placeholder="ชื่อลูกค้า" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300" />
-        </div>
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">ขนส่ง / Tracking</label>
-          <input type="text" id="new-ord-tracking" placeholder="SPXTH069..." class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 font-mono" />
-        </div>
-        <div class="col-span-2">
-          <label class="block font-semibold text-slate-700 mb-1">ที่อยู่จัดส่ง</label>
-          <input type="text" id="new-ord-address" placeholder="ที่อยู่ จังหวัด รหัสไปรษณีย์" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300" />
-        </div>
-        <div class="col-span-2">
-          <label class="block font-semibold text-slate-700 mb-1">เลือกสินค้า</label>
-          <select id="new-ord-sku" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300"></select>
-        </div>
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">จำนวน (ชิ้น)</label>
-          <input type="number" id="new-ord-qty" min="1" value="1" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 font-bold" />
-        </div>
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">ราคาขายรวม (฿)</label>
-          <input type="number" id="new-ord-price" min="0" value="250" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 font-bold" />
-        </div>
-      </div>
-      <div class="flex justify-end gap-2 pt-2">
-        <button onclick="closeModal('add-order-modal')" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-medium">ยกเลิก</button>
-        <button onclick="saveNewOrder()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">เพิ่มออเดอร์เข้าระบบ</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 4. Add New SKU Modal -->
-  <div id="add-sku-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <h3 class="font-bold text-base text-slate-900">เพิ่มรหัสสินค้าใหม่ (Barcode & SKU)</h3>
-        <button onclick="closeModal('add-sku-modal')" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
-      </div>
-      <div class="space-y-3 text-xs">
-        <div class="grid grid-cols-2 gap-2">
-          <div>
-            <label class="block font-semibold text-slate-700 mb-1">Barcode / Product Code</label>
-            <input type="text" id="sku-new-code" placeholder="เช่น 5060060219999" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 font-mono" />
-          </div>
-          <div>
-            <label class="block font-semibold text-slate-700 mb-1">SKU / รหัสอ้างอิงภายใน</label>
-            <input type="text" id="sku-new-sku" placeholder="เช่น AST-NEW-01" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 font-mono" />
-          </div>
-        </div>
-        <div>
-          <label class="block font-semibold text-slate-700 mb-1">ชื่อสินค้า (Product Name)</label>
-          <input type="text" id="sku-new-name" placeholder="ชื่อสินค้าเต็ม" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300" />
-        </div>
-        <div class="grid grid-cols-3 gap-2">
-          <div>
-            <label class="block font-semibold text-slate-700 mb-1">แบรนด์</label>
-            <input type="text" id="sku-new-brand" value="Astonish" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300" />
-          </div>
-          <div>
-            <label class="block font-semibold text-slate-700 mb-1">ราคาขาย (฿)</label>
-            <input type="number" id="sku-new-price" value="199" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300" />
-          </div>
-          <div>
-            <label class="block font-semibold text-slate-700 mb-1">จุดสั่งซื้อขั้นต่ำ</label>
-            <input type="number" id="sku-new-min" value="15" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300" />
-          </div>
-        </div>
-        <div class="grid grid-cols-2 gap-2">
-          <div>
-            <label class="block font-semibold text-slate-700 mb-1">คงเหลือพร้อมขาย</label>
-            <input type="number" id="sku-new-ready" value="100" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300" />
-          </div>
-          <div>
-            <label class="block font-semibold text-slate-700 mb-1">Stock DGS ตัด ออนไลน์</label>
-            <input type="number" id="sku-new-online" value="100" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300" />
-          </div>
-        </div>
-      </div>
-      <div class="flex justify-end gap-2 pt-2">
-        <button onclick="closeModal('add-sku-modal')" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-medium">ยกเลิก</button>
-        <button onclick="saveNewSku()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">บันทึกสินค้า</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 4B. Edit Full Order Modal -->
-  <div id="edit-order-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 no-print">
-    <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+  <div id="add-order-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
       <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-900 text-white shrink-0">
         <h3 class="font-bold text-sm sm:text-base flex items-center gap-2">
-          <i data-lucide="pencil" class="w-4 h-4 text-amber-400"></i>
-          <span>แก้ไขออเดอร์แบบละเอียด (Edit Order & Line Items)</span>
+          <i data-lucide="plus-circle" class="w-5 h-5 text-indigo-400"></i>
+          <span>คีย์ข้อมูลรายออเดอร์ใหม่ (Quick Order Entry)</span>
         </h3>
-        <button onclick="closeModal('edit-order-modal')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <button onclick="closeModal('add-order-modal')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
-
-      <div class="p-5 sm:p-6 overflow-y-auto space-y-5 text-xs flex-1">
-        <input type="hidden" id="edit-ord-orig-no" />
-
-        <div id="edit-ord-deducted-banner" class="hidden p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div class="flex items-start gap-2">
-            <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
-            <div>
-              <strong>ออเดอร์นี้ถูกตัดสต็อกออนไลน์ไปแล้ว:</strong> หากแก้ไขรายการสินค้าหรือจำนวน ระบบจะคำนวณส่วนต่าง (คืนยอดเก่า & หักยอดใหม่) ให้โดยอัตโนมัติ
-            </div>
+      <div class="p-5 sm:p-6 overflow-y-auto space-y-4 text-xs flex-1">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">เลขที่คำสั่งซื้อ</label>
+            <input type="text" id="new-ord-no" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 font-mono font-bold text-indigo-800" />
           </div>
-          <label class="inline-flex items-center gap-1.5 font-bold text-amber-900 shrink-0 cursor-pointer">
-            <input type="checkbox" id="edit-ord-auto-reconcile" checked class="w-4 h-4 rounded border-amber-400" />
-            <span>ปรับยอดสต็อกอัตโนมัติ</span>
-          </label>
-        </div>
-
-        <div class="space-y-3">
-          <h4 class="font-bold text-slate-900 border-b border-slate-100 pb-1.5">1. ข้อมูลคำสั่งซื้อ & การจัดส่ง</h4>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div>
-              <label class="block font-semibold text-slate-700 mb-1">เลขที่ออเดอร์ (Order No.)</label>
-              <input type="text" id="edit-ord-no" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 font-mono font-bold text-indigo-800" />
-            </div>
-            <div>
-              <label class="block font-semibold text-slate-700 mb-1">เลขที่ Invoice</label>
-              <input type="text" id="edit-ord-invoice" placeholder="INV-20261210-001" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 font-mono font-bold text-emerald-800" />
-            </div>
-            <div>
-              <label class="block font-semibold text-slate-700 mb-1">S/A</label>
-              <select id="edit-ord-sa" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 font-semibold">
-                <option value="">-- ไม่ระบุ --</option>
-                <option value="S">S (Sale / ตัดสต็อกขาย)</option>
-                <option value="A">A (Adjustment / ปรับปรุง)</option>
-              </select>
-            </div>
-            <div>
-              <label class="block font-semibold text-slate-700 mb-1">วันที่สั่งซื้อ</label>
-              <input type="date" id="edit-ord-date" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300" />
-            </div>
-            <div>
-              <label class="block font-semibold text-slate-700 mb-1">ร้านค้า / ช่องทางขาย</label>
-              <select id="edit-ord-shop" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300"></select>
-            </div>
-            <div>
-              <label class="block font-semibold text-slate-700 mb-1">สถานะคำสั่งซื้อ</label>
-              <select id="edit-ord-status" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300">
-                <option value="ที่ต้องจัดส่ง">ที่ต้องจัดส่ง</option>
-                <option value="พร้อมจัดส่ง">พร้อมจัดส่ง</option>
-                <option value="สำเร็จแล้ว">สำเร็จแล้ว</option>
-                <option value="ยกเลิกแล้ว">ยกเลิกแล้ว</option>
-                <option value="ยกเลิกโดยผู้ซื้อ">ยกเลิกโดยผู้ซื้อ</option>
-              </select>
-            </div>
-            <div>
-              <label class="block font-semibold text-slate-700 mb-1">สถานะคืนสินค้า (ถ้ามี)</label>
-              <input type="text" id="edit-ord-return" placeholder="เว้นว่างหากปกติ" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300" />
-            </div>
-            <div>
-              <label class="block font-semibold text-slate-700 mb-1">ขนส่ง (Shipping Provider)</label>
-              <input type="text" id="edit-ord-courier" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300" />
-            </div>
-            <div>
-              <label class="block font-semibold text-slate-700 mb-1">เลขพัสดุ (Tracking No.)</label>
-              <input type="text" id="edit-ord-tracking" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 font-mono" />
-            </div>
-            <div>
-              <label class="block font-semibold text-slate-700 mb-1">จำนวนกล่อง (Boxes)</label>
-              <input type="number" min="1" id="edit-ord-boxes" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 font-bold text-center" />
-            </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">เลขที่ Invoice (ถ้ามี)</label>
+            <input type="text" id="new-ord-invoice" placeholder="เว้นว่างเพื่อรันอัตโนมัติ" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 font-mono text-emerald-800" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">S/A</label>
+            <select id="new-ord-sa" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 font-semibold">
+              <option value="S">S (Sale)</option>
+              <option value="A">A (Adjustment)</option>
+              <option value="">-- ไม่ระบุ --</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">วันที่สั่งซื้อ</label>
+            <input type="date" id="new-ord-date" value="2026-12-10" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">ร้านค้า / ช่องทางขาย</label>
+            <select id="new-ord-shop" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300"></select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">ขนส่ง (Courier)</label>
+            <input type="text" id="new-ord-courier" value="SPX Express" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">เลขพัสดุ (Tracking)</label>
+            <input type="text" id="new-ord-tracking" placeholder="SPXTH069..." class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 font-mono" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">จำนวนกล่อง</label>
+            <input type="number" id="new-ord-boxes" min="1" value="1" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 font-bold text-center" />
           </div>
         </div>
 
-        <div class="space-y-3">
-          <h4 class="font-bold text-slate-900 border-b border-slate-100 pb-1.5">2. ข้อมูลผู้รับ & รายละเอียดสำหรับออกใบกำกับภาษี</h4>
-          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
-            <div class="sm:col-span-5">
-              <label class="block font-semibold text-slate-700 mb-1">ชื่อผู้รับ / ชื่อบริษัท</label>
-              <input type="text" id="edit-ord-recipient" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300" />
-            </div>
-            <div class="sm:col-span-3">
-              <label class="block font-semibold text-slate-700 mb-1">เลขประจำตัวผู้เสียภาษี (13 หลัก)</label>
-              <input type="text" id="edit-ord-taxid" placeholder="01055XXXXXXXX" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 font-mono" />
-            </div>
-            <div class="sm:col-span-2">
-              <label class="block font-semibold text-slate-700 mb-1">สาขา</label>
-              <input type="text" id="edit-ord-branch" placeholder="สำนักงานใหญ่" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300" />
-            </div>
-            <div class="sm:col-span-2">
-              <label class="block font-semibold text-slate-700 mb-1">เบอร์โทรศัพท์</label>
-              <input type="text" id="edit-ord-phone" placeholder="08X-XXX-XXXX" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 font-mono" />
-            </div>
-            <div class="sm:col-span-12">
-              <label class="block font-semibold text-slate-700 mb-1">ที่อยู่จัดส่ง / ออกใบกำกับภาษี</label>
-              <input type="text" id="edit-ord-address" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300" />
-            </div>
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 border-t border-slate-100 pt-3">
+          <div class="sm:col-span-5">
+            <label class="block font-semibold text-slate-700 mb-1">ชื่อผู้รับ / ชื่อบริษัท</label>
+            <input type="text" id="new-ord-customer" placeholder="ชื่อลูกค้า" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300" />
+          </div>
+          <div class="sm:col-span-3">
+            <label class="block font-semibold text-slate-700 mb-1">เบอร์โทรศัพท์</label>
+            <input type="text" id="new-ord-phone" placeholder="08X-XXX-XXXX" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 font-mono" />
+          </div>
+          <div class="sm:col-span-4">
+            <label class="block font-semibold text-slate-700 mb-1">เลขผู้เสียภาษี (ออกใบกำกับภาษี)</label>
+            <input type="text" id="new-ord-taxid" placeholder="01055XXXXXXXX" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 font-mono" />
+          </div>
+          <div class="sm:col-span-12">
+            <label class="block font-semibold text-slate-700 mb-1">ที่อยู่จัดส่ง / ออกใบกำกับภาษี</label>
+            <input type="text" id="new-ord-address" placeholder="ที่อยู่ ตำบล/แขวง อำเภอ/เขต จังหวัด รหัสไปรษณีย์" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300" />
           </div>
         </div>
 
-        <div class="space-y-3">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-2">
-            <h4 class="font-bold text-slate-900">3. รายการสินค้าในออเดอร์ (แก้ Barcode / SKU, ชื่อ, จำนวน, ราคา)</h4>
+        <div class="space-y-2.5 border-t border-slate-100 pt-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <label class="font-bold text-slate-900">รายการสินค้าในออเดอร์ (เพิ่มได้หลายรายการ)</label>
             <div class="flex flex-wrap items-center gap-1.5">
-              <select id="edit-ord-add-select" class="px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-300 text-xs max-w-[250px]"></select>
-              <button type="button" onclick="addStockItemToEditOrder()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1">
-                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                <span>เพิ่มจากคลัง</span>
-              </button>
-              <button type="button" onclick="addBlankItemToEditOrder()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold">
+              <button type="button" onclick="addBlankItemToNewOrderDraft()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold">
                 + แถวเปล่า
               </button>
+            </div>
+          </div>
+
+          <!-- Live Searchable Stock Guide by Barcode, SKU, Product Name, or Brand -->
+          <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-2 relative">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+              <label class="font-bold text-indigo-950 flex items-center gap-1.5">
+                <i data-lucide="search-check" class="w-4 h-4 text-indigo-600"></i>
+                <span>ไกด์ค้นหาสินค้าคงคลัง (พิมพ์บาร์โค้ด / SKU / ชื่อสินค้า / แบรนด์ เพื่อเลือกเพิ่ม)</span>
+              </label>
+              <span class="text-[11px] text-indigo-700">คลิกที่รายการเพื่อแอดเข้าออเดอร์ทันที</span>
+            </div>
+            <div class="relative">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input type="text" id="new-ord-stock-guide-search"
+                oninput="renderNewOrderStockGuide()"
+                onfocus="renderNewOrderStockGuide()"
+                placeholder="พิมพ์ตัวอักษรชื่อสินค้า, บาร์โค้ด หรือแบรนด์ เช่น astonish, 885, ชั้นวาง..."
+                class="w-full pl-9 pr-8 py-2 rounded-xl bg-white border border-indigo-300 text-xs font-medium focus:outline-none focus:border-indigo-600" />
+              <button type="button" onclick="clearNewOrderStockGuide()" title="ล้างคำค้นหา"
+                class="text-slate-400 hover:text-slate-700 absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold">×</button>
+            </div>
+            <div id="new-ord-stock-guide-list" class="max-h-44 overflow-y-auto rounded-xl bg-white border border-indigo-200 divide-y divide-slate-100">
+              <!-- Populated dynamically by renderNewOrderStockGuide() -->
             </div>
           </div>
 
@@ -1188,29 +1066,36 @@
                 <tr>
                   <th class="py-2 px-2.5 w-36">Barcode / SKU</th>
                   <th class="py-2 px-2.5">ชื่อสินค้า</th>
-                  <th class="py-2 px-2.5 w-28">แบรนด์</th>
+                  <th class="py-2 px-2.5 w-24">แบรนด์</th>
                   <th class="py-2 px-2.5 w-20 text-center">จำนวน</th>
                   <th class="py-2 px-2.5 w-28 text-right">ราคา/หน่วย (฿)</th>
                   <th class="py-2 px-2.5 w-24 text-right">รวม (฿)</th>
                   <th class="py-2 px-2 w-10 text-center">ลบ</th>
                 </tr>
               </thead>
-              <tbody id="edit-ord-items-tbody" class="divide-y divide-slate-200">
+              <tbody id="new-ord-items-tbody" class="divide-y divide-slate-200">
                 <!-- Populated by JS -->
               </tbody>
             </table>
           </div>
-          <div class="flex justify-end text-sm font-bold text-slate-900">
-            ยอดขายสุทธิรวมทั้งออเดอร์: <span id="edit-ord-grand-total" class="text-indigo-700 ml-2">฿0</span>
+
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
+            <label class="inline-flex items-center gap-2 font-semibold text-emerald-900 cursor-pointer">
+              <input type="checkbox" id="new-ord-deduct-now" class="w-4 h-4 rounded border-emerald-400" />
+              <span>ตัดสต็อกออนไลน์ทันทีเมื่อบันทึกออเดอร์นี้</span>
+            </label>
+            <div class="text-sm font-bold text-slate-900">
+              ยอดรวมออเดอร์: <span id="new-ord-grand-total" class="text-indigo-700 ml-1">฿0</span>
+            </div>
           </div>
         </div>
       </div>
 
       <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2 shrink-0">
-        <button onclick="closeModal('edit-order-modal')" class="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold">ยกเลิก</button>
-        <button onclick="saveEditedOrder()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
-          <i data-lucide="save" class="w-4 h-4"></i>
-          <span>บันทึกการแก้ไขออเดอร์</span>
+        <button onclick="closeModal('add-order-modal')" class="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-semibold">ยกเลิก</button>
+        <button onclick="saveNewOrder()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
+          <i data-lucide="check-circle" class="w-4 h-4"></i>
+          <span>บันทึกออเดอร์เข้าระบบ</span>
         </button>
       </div>
     </div>
@@ -1320,6 +1205,56 @@
         class="w-full text-xs text-slate-700 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 border border-slate-200 rounded-xl p-2" />
       <div class="flex justify-end">
         <button onclick="closeModal('import-modal')" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-medium">ปิด</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5B. Update Stock Confirmation Pop-up Modal (With Old Stock Backup Option) -->
+  <div id="update-stock-confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="font-bold text-base text-slate-900 flex items-center gap-2">
+          <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-500"></i>
+          <span>ยืนยันการอัปเดตไฟล์สต็อกทับข้อมูลเก่า</span>
+        </h3>
+        <button onclick="closeModal('update-stock-confirm-modal')" class="text-slate-400 hover:text-slate-700">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 space-y-1.5">
+        <div class="font-bold">ตรวจสอบก่อนอัปเดตทับข้อมูลเดิม:</div>
+        <div>• ข้อมูลสต็อกปัจจุบันในระบบมีทั้งหมด <strong id="upd-stock-current-skus">0</strong> SKU (<strong id="upd-stock-current-units">0</strong> ชิ้น)</div>
+        <div>• เมื่อกดยืนยัน ระบบจะนำข้อมูลจากไฟล์ที่เลือกมา <strong>อัปเดตทับข้อมูลสต็อกเก่าอัตโนมัติ</strong> (และเพิ่ม SKU ใหม่หากมีในไฟล์)</div>
+      </div>
+
+      <div class="space-y-1.5 text-xs">
+        <label class="block font-semibold text-slate-700">1. เลือกไฟล์สต็อกที่แก้ไขแล้ว (.xlsx / .xls / .csv)</label>
+        <input type="file" id="update-stock-file-input" accept=".xlsx,.xls,.csv" onchange="handleUpdateStockFileChange(event)"
+          class="w-full text-xs text-slate-700 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 border border-slate-200 rounded-xl p-2" />
+        <div id="upd-stock-file-summary" class="text-[11px] text-slate-500">ยังไม่ได้เลือกไฟล์</div>
+      </div>
+
+      <div class="p-3.5 rounded-xl bg-sky-50 border border-sky-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+        <div class="text-sky-950">
+          <div class="font-bold">2. แบคอัพข้อมูลสต็อกเก่าก่อนอัปเดตทับ</div>
+          <div id="upd-stock-backup-status" class="text-[11px] text-sky-800">แนะนำให้ดาวน์โหลดไฟล์แบคอัพข้อมูลเก่าเก็บไว้ก่อนตกลง</div>
+        </div>
+        <button type="button" onclick="backupOldStockBeforeUpdate()"
+          class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold flex items-center gap-1.5 shrink-0 transition">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span>แบคอัพข้อมูลเก่าก่อน</span>
+        </button>
+      </div>
+
+      <div class="flex flex-wrap justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" onclick="closeModal('update-stock-confirm-modal')"
+          class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium">ยกเลิก</button>
+        <button type="button" id="btn-confirm-overwrite-stock" onclick="confirmOverwriteStockFromFile()"
+          class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
+          <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+          <span>ตกลง — แบคอัพอัตโนมัติ & อัปเดตทับข้อมูลเก่า</span>
+        </button>
       </div>
     </div>
   </div>
@@ -2678,9 +2613,269 @@
     }
 
     function openAddOrderModal() {
+      const todayStr = new Date().toISOString().slice(0, 10);
       document.getElementById("new-ord-no").value = `261210M${Math.floor(10000 + Math.random() * 89999)}`;
-      document.getElementById("new-ord-sku").innerHTML = state.stock.map(s => `<option value="${s.code}">[${s.code}] ${s.name} (฿${s.price})</option>`).join("");
+      document.getElementById("new-ord-invoice").value = "";
+      document.getElementById("new-ord-sa").value = "S";
+      document.getElementById("new-ord-date").value = todayStr;
+      document.getElementById("new-ord-courier").value = "SPX Express";
+      document.getElementById("new-ord-tracking").value = "";
+      document.getElementById("new-ord-boxes").value = "1";
+      document.getElementById("new-ord-customer").value = "";
+      document.getElementById("new-ord-phone").value = "";
+      document.getElementById("new-ord-taxid").value = "";
+      document.getElementById("new-ord-address").value = "";
+      document.getElementById("new-ord-deduct-now").checked = false;
+
+      const guideInput = document.getElementById("new-ord-stock-guide-search");
+      if (guideInput) guideInput.value = "";
+
+      const firstStk = state.stock[0];
+      newOrderItemsDraft = firstStk ? [{
+        sku: firstStk.code,
+        name: firstStk.name,
+        brand: firstStk.brand || "General",
+        qty: 1,
+        unitPrice: Number(firstStk.price || 0),
+        scannedQty: 0
+      }] : [{
+        sku: "",
+        name: "สินค้า",
+        brand: "General",
+        qty: 1,
+        unitPrice: 0,
+        scannedQty: 0
+      }];
+
+      renderNewOrderStockGuide();
+      renderNewOrderItemsTable();
       document.getElementById("add-order-modal").classList.remove("hidden");
+      lucide.createIcons();
+    }
+
+    function clearNewOrderStockGuide() {
+      const guideInput = document.getElementById("new-ord-stock-guide-search");
+      if (guideInput) {
+        guideInput.value = "";
+        guideInput.focus();
+      }
+      renderNewOrderStockGuide();
+    }
+
+    function renderNewOrderStockGuide() {
+      const listEl = document.getElementById("new-ord-stock-guide-list");
+      const inputEl = document.getElementById("new-ord-stock-guide-search");
+      if (!listEl) return;
+
+      const query = (inputEl ? inputEl.value : "").trim().toLowerCase();
+      const tokens = query.split(/\s+/).filter(Boolean);
+
+      const matches = (state.stock || []).filter(s => {
+        if (!tokens.length) return true;
+        const hay = `${s.code || ""} ${s.sku || ""} ${s.name || ""} ${s.brand || ""}`.toLowerCase();
+        return tokens.every(tk => hay.includes(tk));
+      });
+
+      const previewList = matches.slice(0, 25);
+      if (previewList.length === 0) {
+        listEl.innerHTML = `<div class="p-3 text-center text-xs text-slate-400">ไม่พบสินค้าคงคลังที่ตรงกับ "${query}"</div>`;
+        return;
+      }
+
+      listEl.innerHTML = previewList.map(s => {
+        const safeCode = String(s.code || "").replace(/'/g, "\\'");
+        return `
+          <button type="button" onclick="selectStockItemFromGuide('${safeCode}')"
+            class="w-full text-left px-3 py-2 hover:bg-indigo-50 flex items-center justify-between gap-2 transition cursor-pointer">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="font-mono text-[11px] font-bold px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800">${s.code}</span>
+                <span class="font-mono text-[10px] text-slate-500">SKU: ${s.sku || "-"}</span>
+                <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">${s.brand || "General"}</span>
+              </div>
+              <div class="text-xs font-medium text-slate-900 truncate mt-0.5">${s.name}</div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-xs font-bold text-slate-900">฿${Number(s.price || 0).toLocaleString()}</div>
+              <div class="text-[10px] font-semibold ${Number(s.online || 0) <= 15 ? "text-rose-600" : "text-emerald-700"}">คงเหลือ: ${Number(s.online || 0)}</div>
+            </div>
+          </button>
+        `;
+      }).join("") + (matches.length > 25
+        ? `<div class="px-3 py-1.5 bg-slate-50 text-[10px] text-slate-500 text-center">แสดง 25 รายการแรกจากทั้งหมด ${matches.length} รายการ — พิมพ์ตัวอักษรหรือบาร์โค้ดเพิ่มเพื่อกรองให้แคบลง</div>`
+        : "");
+    }
+
+    function selectStockItemFromGuide(code) {
+      const stk = (state.stock || []).find(s => s.code === code);
+      if (!stk) return;
+      const existing = newOrderItemsDraft.find(it => it.sku === stk.code);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        newOrderItemsDraft.push({
+          sku: stk.code,
+          name: stk.name,
+          brand: stk.brand || "General",
+          qty: 1,
+          unitPrice: Number(stk.price || 0),
+          scannedQty: 0
+        });
+      }
+      renderNewOrderItemsTable();
+      showToast(`เพิ่ม "${stk.name}" (${stk.code}) ลงออเดอร์แล้ว`);
+    }
+
+    let newOrderItemsDraft = [];
+
+    function renderNewOrderItemsTable() {
+      const tbody = document.getElementById("new-ord-items-tbody");
+      if (!tbody) return;
+      let grandTotal = 0;
+
+      tbody.innerHTML = newOrderItemsDraft.map((it, idx) => {
+        const lineTotal = Number(it.qty || 0) * Number(it.unitPrice || 0);
+        grandTotal += lineTotal;
+        return `
+          <tr>
+            <td class="py-2 px-2">
+              <input type="text" value="${it.sku || ""}" onchange="updateNewOrderItemField(${idx}, 'sku', this.value)"
+                class="w-full px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-300 font-mono text-[11px] font-bold text-indigo-700" />
+            </td>
+            <td class="py-2 px-2">
+              <input type="text" value="${it.name || ""}" onchange="updateNewOrderItemField(${idx}, 'name', this.value)"
+                class="w-full px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs" />
+            </td>
+            <td class="py-2 px-2">
+              <input type="text" value="${it.brand || ""}" onchange="updateNewOrderItemField(${idx}, 'brand', this.value)"
+                class="w-full px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs" />
+            </td>
+            <td class="py-2 px-2">
+              <input type="number" min="1" value="${it.qty || 1}" onchange="updateNewOrderItemField(${idx}, 'qty', Number(this.value))"
+                class="w-full px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs font-bold text-center" />
+            </td>
+            <td class="py-2 px-2">
+              <input type="number" min="0" step="0.01" value="${it.unitPrice || 0}" onchange="updateNewOrderItemField(${idx}, 'unitPrice', Number(this.value))"
+                class="w-full px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs text-right" />
+            </td>
+            <td class="py-2 px-2 text-right font-bold text-slate-900 whitespace-nowrap">฿${lineTotal.toLocaleString()}</td>
+            <td class="py-2 px-2 text-center">
+              <button type="button" onclick="removeNewOrderItem(${idx})" class="p-1 text-rose-600 hover:bg-rose-50 rounded-lg font-bold">×</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+
+      const totalEl = document.getElementById("new-ord-grand-total");
+      if (totalEl) totalEl.textContent = `฿${grandTotal.toLocaleString()}`;
+    }
+
+    function updateNewOrderItemField(idx, field, val) {
+      if (!newOrderItemsDraft[idx]) return;
+      if (field === "qty") val = Math.max(1, Number(val) || 1);
+      if (field === "unitPrice") val = Math.max(0, Number(val) || 0);
+      newOrderItemsDraft[idx][field] = typeof val === "string" ? val.trim() : val;
+      renderNewOrderItemsTable();
+    }
+
+    function addStockItemToNewOrderDraft() {
+      const code = document.getElementById("new-ord-sku").value;
+      const stk = state.stock.find(s => s.code === code);
+      if (!stk) return;
+      const existing = newOrderItemsDraft.find(it => it.sku === stk.code);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        newOrderItemsDraft.push({
+          sku: stk.code,
+          name: stk.name,
+          brand: stk.brand || "General",
+          qty: 1,
+          unitPrice: Number(stk.price || 0),
+          scannedQty: 0
+        });
+      }
+      renderNewOrderItemsTable();
+    }
+
+    function addBlankItemToNewOrderDraft() {
+      newOrderItemsDraft.push({
+        sku: "",
+        name: "สินค้าเพิ่มเติม",
+        brand: "General",
+        qty: 1,
+        unitPrice: 0,
+        scannedQty: 0
+      });
+      renderNewOrderItemsTable();
+    }
+
+    function removeNewOrderItem(idx) {
+      newOrderItemsDraft.splice(idx, 1);
+      renderNewOrderItemsTable();
+    }
+
+    function saveNewOrder() {
+      const orderNo = document.getElementById("new-ord-no").value.trim();
+      if (!orderNo) {
+        showToast("กรุณาระบุเลขที่คำสั่งซื้อ", "error");
+        return;
+      }
+      if (state.orders.some(o => o.orderNo === orderNo)) {
+        showToast("เลขที่คำสั่งซื้อนี้มีอยู่ในระบบแล้ว", "error");
+        return;
+      }
+      if (!newOrderItemsDraft.length) {
+        showToast("กรุณาเพิ่มรายการสินค้าอย่างน้อย 1 รายการ", "error");
+        return;
+      }
+
+      const invoiceNoInput = document.getElementById("new-ord-invoice").value.trim();
+      const saCodeInput = document.getElementById("new-ord-sa").value.trim();
+      const orderDate = document.getElementById("new-ord-date").value || new Date().toISOString().slice(0, 10);
+      const shopCode = document.getElementById("new-ord-shop").value;
+      const courier = document.getElementById("new-ord-courier").value.trim() || "SPX Express";
+      const trackingNo = document.getElementById("new-ord-tracking").value.trim();
+      const boxCount = Math.max(1, Number(document.getElementById("new-ord-boxes").value) || 1);
+      const recipientName = document.getElementById("new-ord-customer").value.trim() || "ลูกค้าทั่วไป";
+      const phone = document.getElementById("new-ord-phone").value.trim();
+      const taxId = document.getElementById("new-ord-taxid").value.trim();
+      const address = document.getElementById("new-ord-address").value.trim() || "กรุงเทพมหานคร";
+      const deductNow = document.getElementById("new-ord-deduct-now").checked;
+
+      const createdOrder = {
+        orderNo,
+        invoiceNo: invoiceNoInput || (deductNow ? generateNextInvoiceNo(orderDate) : ""),
+        saCode: saCodeInput || "S",
+        orderDate,
+        shopCode,
+        orderStatus: "ที่ต้องจัดส่ง",
+        returnStatus: "",
+        returnedQty: 0,
+        recipientName,
+        phone,
+        taxId,
+        branch: "สำนักงานใหญ่",
+        address,
+        courier,
+        trackingNo,
+        boxCount,
+        stockConfirmed: false,
+        packed: false,
+        items: JSON.parse(JSON.stringify(newOrderItemsDraft))
+      };
+
+      state.orders.unshift(createdOrder);
+
+      if (deductNow) {
+        executeStockDeduction(orderNo);
+      }
+
+      closeModal("add-order-modal");
+      saveState();
+      updateHeaderBadges();
+      renderTriageTable();
+      showToast(`คีย์ออเดอร์ ${orderNo} เข้าระบบเรียบร้อยแล้ว${deductNow ? " (ตัดสต็อกแล้ว)" : ""}`);
     }
 
     function saveNewOrder() {
@@ -3104,8 +3299,17 @@
     // =========================================================================
     // 8. SUB-TAB 2.2: MASTER INVENTORY (stock DGS26)
     // =========================================================================
+    function syncBrandSuggestions() {
+      const brands = [...new Set((state.stock || []).map(s => s.brand).filter(Boolean))].sort();
+      const dl = document.getElementById("brand-suggestions");
+      if (dl) {
+        dl.innerHTML = brands.map(b => `<option value="${b}"></option>`).join("");
+      }
+      return brands;
+    }
+
     function populateBrandFilter() {
-      const brands = [...new Set(state.stock.map(s => s.brand))].sort();
+      const brands = syncBrandSuggestions();
       const sel = document.getElementById("stock-brand-filter");
       if (!sel) return;
       sel.innerHTML = `<option value="ALL">ทุกแบรนด์ (All Brands)</option>` + brands.map(b => `<option value="${b}">${b}</option>`).join("");
@@ -3192,6 +3396,8 @@
     }
 
     function openAddSkuModal() {
+      syncBrandSuggestions();
+      document.getElementById("sku-new-brand").value = "";
       document.getElementById("add-sku-modal").classList.remove("hidden");
     }
 
@@ -3378,11 +3584,7 @@
       const stk = state.stock.find(s => s.code === code);
       if (!stk) return;
 
-      const brands = [...new Set(state.stock.map(s => s.brand).filter(Boolean))].sort();
-      const dl = document.getElementById("brand-suggestions");
-      if (dl) {
-        dl.innerHTML = brands.map(b => `<option value="${b}"></option>`).join("");
-      }
+      syncBrandSuggestions();
 
       document.getElementById("edit-sku-orig-code").value = stk.code;
       document.getElementById("edit-sku-code").value = stk.code;
@@ -4184,6 +4386,117 @@
     // =========================================================================
     // 11. REAL EXCEL (.xlsx) IMPORT & MULTI-SHEET EXPORT (SheetJS)
     // =========================================================================
+    let pendingStockUpdateRows = null;
+    let pendingStockUpdateFileName = "";
+    let hasBackedUpOldStockInModal = false;
+
+    function openUpdateStockConfirmModal() {
+      pendingStockUpdateRows = null;
+      pendingStockUpdateFileName = "";
+      hasBackedUpOldStockInModal = false;
+
+      const totalSkus = (state.stock || []).length;
+      const totalOnline = (state.stock || []).reduce((sum, s) => sum + Number(s.online || 0), 0);
+
+      document.getElementById("upd-stock-current-skus").textContent = totalSkus.toLocaleString();
+      document.getElementById("upd-stock-current-units").textContent = totalOnline.toLocaleString();
+      document.getElementById("update-stock-file-input").value = "";
+      document.getElementById("upd-stock-file-summary").textContent = "ยังไม่ได้เลือกไฟล์ (กรุณาเลือกไฟล์สต็อกที่แก้ไขแล้ว)";
+      document.getElementById("upd-stock-backup-status").textContent = "กดปุ่มด้านขวาเพื่อดาวน์โหลดไฟล์แบคอัพข้อมูลเก่าเก็บไว้ก่อนตกลง";
+      document.getElementById("upd-stock-backup-status").className = "text-[11px] text-sky-800";
+
+      document.getElementById("update-stock-confirm-modal").classList.remove("hidden");
+      lucide.createIcons();
+    }
+
+    function backupOldStockBeforeUpdate() {
+      const wb = XLSX.utils.book_new();
+      const oldStockRows = (state.stock || []).map(s => ({
+        "Barcode / Product Code": s.code,
+        "SKU": s.sku || s.code,
+        "Product Name": s.name,
+        "Brand": s.brand,
+        "Price": s.price,
+        "Min Stock": s.minStock ?? 15,
+        "คงเหลือพร้อมขาย": s.ready,
+        "Stock DGS ตัด ออนไลน์": s.online
+      }));
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(oldStockRows), "stock_old_backup");
+
+      const now = new Date();
+      const stamp = `${now.toISOString().slice(0, 10).replace(/-/g, "")}_${now.toTimeString().slice(0, 8).replace(/:/g, "")}`;
+      XLSX.writeFile(wb, `DGS_Stock_Backup_BeforeUpdate_${stamp}.xlsx`);
+
+      hasBackedUpOldStockInModal = true;
+      const statusEl = document.getElementById("upd-stock-backup-status");
+      if (statusEl) {
+        statusEl.textContent = `แบคอัพข้อมูลเก่าเรียบร้อยแล้ว (${stamp})`;
+        statusEl.className = "text-[11px] font-bold text-emerald-700";
+      }
+      showToast("ดาวน์โหลดไฟล์แบคอัพข้อมูลสต็อกเก่าเรียบร้อยแล้ว");
+    }
+
+    function handleUpdateStockFileChange(event) {
+      const file = event.target.files && event.target.files[0];
+      const summaryEl = document.getElementById("upd-stock-file-summary");
+      pendingStockUpdateRows = null;
+      pendingStockUpdateFileName = "";
+
+      if (!file) {
+        if (summaryEl) summaryEl.textContent = "ยังไม่ได้เลือกไฟล์";
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: "array" });
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: "" });
+          if (!rows.length) {
+            if (summaryEl) summaryEl.textContent = "ไฟล์ที่เลือกไม่มีรายการข้อมูล";
+            showToast("ไม่พบข้อมูลในไฟล์สต็อกที่เลือก", "error");
+            return;
+          }
+          pendingStockUpdateRows = rows;
+          pendingStockUpdateFileName = file.name;
+          if (summaryEl) {
+            summaryEl.innerHTML = `พร้อมอัปเดตจากไฟล์ <strong class="text-slate-900">${file.name}</strong> (พบ <strong>${rows.length}</strong> แถว)`;
+          }
+        } catch (err) {
+          console.error(err);
+          if (summaryEl) summaryEl.textContent = "ไม่สามารถอ่านไฟล์ได้ กรุณาตรวจสอบไฟล์อีกครั้ง";
+          showToast("ไม่สามารถอ่านไฟล์ Excel ได้", "error");
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function confirmOverwriteStockFromFile() {
+      if (!pendingStockUpdateRows || !pendingStockUpdateRows.length) {
+        showToast("กรุณาเลือกไฟล์สต็อกที่แก้ไขแล้วก่อนกดตกลง", "warning");
+        return;
+      }
+
+      if (!hasBackedUpOldStockInModal) {
+        backupOldStockBeforeUpdate();
+      }
+
+      const modeSelect = document.getElementById("import-stock-replace-mode");
+      const prevMode = modeSelect ? modeSelect.value : "MERGE_UPSERT";
+      if (modeSelect) modeSelect.value = "MERGE_UPSERT";
+
+      importStockRows(pendingStockUpdateRows);
+
+      if (modeSelect) modeSelect.value = prevMode;
+      pendingStockUpdateRows = null;
+      pendingStockUpdateFileName = "";
+      hasBackedUpOldStockInModal = false;
+
+      closeModal("update-stock-confirm-modal");
+    }
+
     function openImportModal(mode) {
       currentImportMode = mode;
       document.getElementById("excel-file-input").value = "";
@@ -4194,8 +4507,10 @@
         document.getElementById("import-modal-desc").textContent = "รองรับไฟล์ Export จาก Shopee / Lazada ที่มีคอลัมน์ Order ID, SKU / Barcode, Product Name, Quantity, Price, Order Status, Return Status, Recipient Name, Address, Tracking Number";
       } else {
         if (stockModeBox) stockModeBox.classList.remove("hidden");
-        document.getElementById("import-modal-title").textContent = "ล้างสต็อกเดิม & นำเข้าสต็อกใหม่ (stock update ai_2.xlsx / .csv)";
-        document.getElementById("import-modal-desc").textContent = "เลือกได้ว่าจะ 'ล้างสต็อกเดิมทั้งหมดแล้วเพิ่มสต็อกใหม่จากไฟล์แทนที่' หรือ 'อัปเดต/เพิ่มต่อท้าย' โดยรองรับคอลัมน์ Barcode / Product Code, SKU, Product Name, Brand, Price, คงเหลือพร้อมขาย, Stock DGS ตัด ออนไลน์";
+        const modeSelect = document.getElementById("import-stock-replace-mode");
+        if (modeSelect) modeSelect.value = "MERGE_UPSERT";
+        document.getElementById("import-modal-title").textContent = "อัปโหลดไฟล์สต็อกที่แก้ไขแล้ว (.xlsx / .csv)";
+        document.getElementById("import-modal-desc").textContent = "อัปโหลดไฟล์สต็อก (.xlsx) ที่ดาวน์โหลดไปแก้ไขแล้วกลับเข้าระบบ สามารถเลือก 'อัปเดตที่แก้ไข/เพิ่มต่อท้าย' หรือ 'ล้างสต็อกเดิมแล้วแทนที่ทั้งหมด' ได้ครับ";
       }
       document.getElementById("import-modal").classList.remove("hidden");
     }
@@ -4423,6 +4738,24 @@
       const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, "");
       XLSX.writeFile(wb, `DGS_WMS_Backup_${dateStr}.xlsx`);
       showToast("ดาวน์โหลดไฟล์ Excel (.xlsx) ครบทั้ง 3 ชีตเรียบร้อยแล้ว");
+    }
+
+    function downloadStockExcelForEdit() {
+      const wb = XLSX.utils.book_new();
+      const stockRows = (state.stock || []).map(s => ({
+        "Barcode / Product Code": s.code,
+        "SKU": s.sku || s.code,
+        "Product Name": s.name,
+        "Brand": s.brand,
+        "Price": s.price,
+        "Min Stock": s.minStock ?? 15,
+        "คงเหลือพร้อมขาย": s.ready,
+        "Stock DGS ตัด ออนไลน์": s.online
+      }));
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(stockRows), "stock DGS26");
+      const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+      XLSX.writeFile(wb, `DGS_Stock_Edit_${dateStr}.xlsx`);
+      showToast("ดาวน์โหลดไฟล์สต็อก (.xlsx) สำหรับนำไปแก้ไขเรียบร้อยแล้ว");
     }
 
     function downloadJsonSnapshot() {
