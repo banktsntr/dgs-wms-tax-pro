@@ -243,7 +243,7 @@
             </button>
             <button onclick="printDailyOrdersReport()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-semibold flex items-center gap-1.5 transition">
               <i data-lucide="printer" class="w-4 h-4"></i>
-              <span>พิมพ์รายการออเดอร์</span>
+              <span>พิมพ์รายการที่เลือก (<span id="print-selected-count">0</span>)</span>
             </button>
             <button onclick="confirmSelectedOrdersDeduct()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm transition">
               <i data-lucide="check-check" class="w-4 h-4"></i>
@@ -281,6 +281,7 @@
                   <input type="checkbox" id="select-all-orders" onchange="toggleSelectAllOrders(this.checked)" class="rounded border-slate-500 w-4 h-4 cursor-pointer" />
                 </th>
                 <th class="py-3 px-3">เลขที่ออเดอร์ / วันที่</th>
+                <th class="py-3 px-3">Invoice / S/A</th>
                 <th class="py-3 px-3">ร้านค้า & ช่องทาง</th>
                 <th class="py-3 px-3">รายการสินค้า (Barcode & SKU)</th>
                 <th class="py-3 px-3">ลูกค้า & ขนส่ง</th>
@@ -532,11 +533,90 @@
     <!-- SUB-TAB 2.2: MASTER INVENTORY (stock DGS26)                           -->
     <!-- ===================================================================== -->
     <section id="view-stock" class="hidden space-y-5">
+      <!-- Daily Stock Summary Strip -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-500">วันที่ดูสต็อกรายวัน</span>
+            <input type="date" id="stock-daily-date" onchange="renderStockDailySummary()"
+              class="px-2 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[11px] font-semibold text-slate-700" />
+          </div>
+          <p id="stock-daily-net-delta" class="text-2xl font-bold text-indigo-700 mt-1.5">0 ชิ้น</p>
+          <p id="stock-daily-tx-count" class="text-[11px] text-slate-500 mt-0.5">ความเคลื่อนไหว 0 รายการในวันที่เลือก</p>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+          <p class="text-xs font-medium text-slate-500">ยอดรับเข้า / คืนสต็อกรายวัน</p>
+          <p id="stock-daily-in-total" class="text-2xl font-bold text-emerald-600 mt-1.5">+0</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">INBOUND / ROLLBACK / บวกเพิ่ม</p>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+          <p class="text-xs font-medium text-slate-500">ยอดตัดออกรายวัน (OUTBOUND)</p>
+          <p id="stock-daily-out-total" class="text-2xl font-bold text-rose-600 mt-1.5">-0</p>
+          <p class="text-[11px] text-slate-400 mt-0.5">ตัดสต็อกออนไลน์ตามออเดอร์</p>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+          <p class="text-xs font-medium text-slate-500">ยอดคงเหลือรวมทั้งคลัง</p>
+          <p id="stock-total-online-units" class="text-2xl font-bold text-slate-900 mt-1.5">0</p>
+          <p id="stock-total-ready-units" class="text-[11px] text-slate-500 mt-0.5">พร้อมขายรวม 0 ชิ้น</p>
+        </div>
+      </div>
+
+      <!-- Quick Add Numeric Barcode & Product Bar -->
+      <div class="bg-emerald-50/80 border border-emerald-200 p-4 rounded-2xl shadow-xs space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">คีย์ด่วน / แอดบาร์โค้ด</span>
+            <h3 class="text-xs sm:text-sm font-bold text-emerald-950">คีย์เพิ่มสินค้าใหม่หรือบาร์โค้ดตัวเลขลงสต็อกทันที (กด Enter เพื่อบันทึกต่อเนื่องได้)</h3>
+          </div>
+          <span class="text-[11px] text-emerald-800">หากกรอกบาร์โค้ดซ้ำกับของเดิม ระบบจะบวกยอดสต็อกเพิ่มให้ทันที</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 text-xs">
+          <div class="sm:col-span-3">
+            <label class="block font-semibold text-slate-700 mb-1">บาร์โค้ดตัวเลข (Barcode)</label>
+            <input type="text" inputmode="numeric" id="quick-sku-barcode" onkeydown="handleQuickSkuEnter(event)"
+              placeholder="เช่น 8851234567890"
+              class="w-full px-3 py-2 rounded-xl bg-white border border-emerald-300 font-mono font-bold text-indigo-800 focus:outline-none focus:border-emerald-600" />
+          </div>
+          <div class="sm:col-span-4">
+            <label class="block font-semibold text-slate-700 mb-1">ชื่อสินค้า</label>
+            <input type="text" id="quick-sku-name" onkeydown="handleQuickSkuEnter(event)"
+              placeholder="ระบุชื่อสินค้า..."
+              class="w-full px-3 py-2 rounded-xl bg-white border border-emerald-300 focus:outline-none focus:border-emerald-600" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block font-semibold text-slate-700 mb-1">แบรนด์</label>
+            <input type="text" id="quick-sku-brand" list="brand-suggestions" value="Astonish" onkeydown="handleQuickSkuEnter(event)"
+              class="w-full px-3 py-2 rounded-xl bg-white border border-emerald-300 focus:outline-none focus:border-emerald-600" />
+          </div>
+          <div class="sm:col-span-1">
+            <label class="block font-semibold text-slate-700 mb-1">ราคา (฿)</label>
+            <input type="number" min="0" step="0.01" id="quick-sku-price" value="199" onkeydown="handleQuickSkuEnter(event)"
+              class="w-full px-2 py-2 rounded-xl bg-white border border-emerald-300 text-right font-semibold focus:outline-none focus:border-emerald-600" />
+          </div>
+          <div class="sm:col-span-1">
+            <label class="block font-semibold text-slate-700 mb-1">จำนวน</label>
+            <input type="number" min="0" id="quick-sku-qty" value="50" onkeydown="handleQuickSkuEnter(event)"
+              class="w-full px-2 py-2 rounded-xl bg-white border border-emerald-300 text-center font-bold text-emerald-900 focus:outline-none focus:border-emerald-600" />
+          </div>
+          <div class="sm:col-span-1 flex items-end">
+            <button type="button" onclick="quickAddBarcodeProduct()"
+              class="w-full py-2 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold flex items-center justify-center gap-1 shadow-xs transition">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>แอด</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
       <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs space-y-4">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div>
             <h2 class="text-base sm:text-lg font-bold text-slate-900">คลังสินค้าคงเหลือทั้งหมด (Master Stock — stock DGS26)</h2>
-            <p class="text-xs text-slate-500">เปรียบเทียบยอด "คงเหลือพร้อมขาย" กับ "Stock DGS ตัด ออนไลน์" และปรับยอดได้ทันที</p>
+            <p class="text-xs text-slate-500">เปรียบเทียบยอด "คงเหลือพร้อมขาย" กับ "Stock DGS ตัด ออนไลน์" ดูสรุปรายวัน และคีย์แอดสินค้า/บาร์โค้ดได้ทันที</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button onclick="openAddSkuModal()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 transition">
@@ -732,15 +812,23 @@
           </div>
 
           <!-- Editable Seller Info -->
-          <details class="border border-slate-200 rounded-xl p-3 text-xs">
-            <summary class="font-semibold text-slate-700 cursor-pointer">ข้อมูลผู้ออกใบกำกับภาษี (บริษัท ดีจีเอส / FinallyShop)</summary>
+          <details class="border border-slate-200 rounded-xl p-3 text-xs" open>
+            <summary class="font-semibold text-slate-700 cursor-pointer">ข้อมูลผู้ออกใบกำกับภาษี & โลโก้บริษัท (บริษัท ดิจิตอลเซิร์ฟ จำกัด)</summary>
             <div class="space-y-2 mt-3">
-              <input type="text" id="tax-seller-name" oninput="updateTaxFormFromInputs()" placeholder="ชื่อบริษัทผู้ขาย" class="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-300" />
+              <input type="text" id="tax-seller-name" oninput="updateTaxFormFromInputs()" placeholder="ชื่อบริษัทผู้ขาย" class="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-300 font-semibold" />
               <div class="grid grid-cols-2 gap-2">
                 <input type="text" id="tax-seller-id" oninput="updateTaxFormFromInputs()" placeholder="เลขประจำตัวผู้เสียภาษี" class="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-300 font-mono" />
                 <input type="text" id="tax-seller-branch" oninput="updateTaxFormFromInputs()" placeholder="สาขา" class="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-300" />
               </div>
               <textarea id="tax-seller-addr" rows="2" oninput="updateTaxFormFromInputs()" placeholder="ที่อยู่บริษัทผู้ขาย" class="w-full px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-300"></textarea>
+              <div class="pt-1 border-t border-slate-100 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <label class="font-semibold text-slate-700">โลโก้บริษัท (ค่าเริ่มต้น DIGITALSERVE หรือแนบไฟล์รูปใหม่)</label>
+                  <button type="button" onclick="resetSellerLogoToDefault()" class="text-[11px] text-indigo-600 hover:underline font-semibold">ใช้โลโก้ DIGITALSERVE</button>
+                </div>
+                <input type="file" id="tax-seller-logo-file" accept="image/*" onchange="handleSellerLogoUpload(event)"
+                  class="w-full text-[11px] text-slate-600 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-indigo-50 file:text-indigo-700 file:font-semibold hover:file:bg-indigo-100" />
+              </div>
             </div>
           </details>
 
@@ -985,27 +1073,39 @@
               <input type="text" id="edit-ord-no" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 font-mono font-bold text-indigo-800" />
             </div>
             <div>
+              <label class="block font-semibold text-slate-700 mb-1">เลขที่ Invoice</label>
+              <input type="text" id="edit-ord-invoice" placeholder="INV-20261210-001" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 font-mono font-bold text-emerald-800" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">S/A</label>
+              <select id="edit-ord-sa" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 font-semibold">
+                <option value="">-- ไม่ระบุ --</option>
+                <option value="S">S (Sale / ตัดสต็อกขาย)</option>
+                <option value="A">A (Adjustment / ปรับปรุง)</option>
+              </select>
+            </div>
+            <div>
               <label class="block font-semibold text-slate-700 mb-1">วันที่สั่งซื้อ</label>
               <input type="date" id="edit-ord-date" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300" />
             </div>
             <div>
-              <label class="block font-semibold text-slate-700 mb-1">ร้านค้า (Shop)</label>
-              <select id="edit-ord-shop" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 font-medium"></select>
+              <label class="block font-semibold text-slate-700 mb-1">เลขที่ใบกำกับภาษี</label>
+              <input type="text" id="tax-doc-no" oninput="updateTaxFormFromInputs()" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 font-mono font-bold" />
             </div>
             <div>
-              <label class="block font-semibold text-slate-700 mb-1">สถานะคำสั่งซื้อ</label>
-              <select id="edit-ord-status" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 font-semibold">
-                <option value="ที่ต้องจัดส่ง">ที่ต้องจัดส่ง</option>
-                <option value="พร้อมจัดส่ง">พร้อมจัดส่ง</option>
-                <option value="จัดส่งสำเร็จ">จัดส่งสำเร็จ</option>
-                <option value="ยกเลิกแล้ว">ยกเลิกแล้ว</option>
-                <option value="ยกเลิกโดยผู้ซื้อ">ยกเลิกโดยผู้ซื้อ</option>
+              <label class="block font-semibold text-slate-700 mb-1">เลขที่ Invoice</label>
+              <input type="text" id="tax-invoice-no" oninput="updateTaxFormFromInputs()" placeholder="INV-20261210-001" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 font-mono font-bold text-emerald-800" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-700 mb-1">S/A</label>
+              <select id="tax-sa-code" onchange="updateTaxFormFromInputs()" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 font-semibold">
+                <option value="">-- ไม่ระบุ --</option>
+                <option value="S">S</option>
+                <option value="A">A</option>
               </select>
             </div>
             <div>
-              <label class="block font-semibold text-slate-700 mb-1">สถานะคืนเงิน/คืนสินค้า</label>
-              <input type="text" id="edit-ord-return" placeholder="เว้นว่างถ้าปกติ หรือระบุ ขอคืนเงิน/คืนสินค้า" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300" />
-            </div>
+              <label class="block font-semibold text-slate-700 mb-1">วันที่ออกเอกสาร</label>
             <div>
               <label class="block font-semibold text-slate-700 mb-1">ขนส่ง (Shipping Provider)</label>
               <input type="text" id="edit-ord-courier" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300" />
@@ -1564,11 +1664,58 @@
     const STORAGE_KEY = "dgs_wms_tax_pro_v2026";
     let currentImportMode = "TOSHIP";
 
+    const DEFAULT_DIGITALSERVE_LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 95" class="h-14 w-auto block"><rect width="260" height="95" rx="6" fill="#ffffff"/><circle cx="52" cy="24" r="6.5" fill="#facc15"/><circle cx="80" cy="16" r="6" fill="#facc15"/><circle cx="108" cy="14" r="5.5" fill="#facc15"/><circle cx="135" cy="18" r="5" fill="#facc15"/><circle cx="160" cy="26" r="4.5" fill="#facc15"/><circle cx="182" cy="36" r="4" fill="#facc15"/><circle cx="200" cy="46" r="3" fill="#facc15"/><path d="M 28 70 Q 125 22 222 68 Q 125 38 28 70 Z" fill="#1d4ed8"/><text x="125" y="87" text-anchor="middle" font-family="Prompt, Arial, sans-serif" font-size="22" font-weight="600" letter-spacing="2" fill="#111827">DIGITALSERVE</text></svg>`;
+
+    const DEFAULT_SELLER_INFO = {
+      sellerName: "บริษัท ดิจิตอลเซิร์ฟ จำกัด",
+      sellerId: "0105562045891",
+      sellerBranch: "สำนักงานใหญ่",
+      sellerAddr: "163 รามคำแหง 24 แยก 34 หัวหมาก บางกะปิ กรุงเทพมหานคร 10240 โทร : 02-719-0120 โทรสาร : 02-719-0121",
+      sellerLogoType: "SVG",
+      sellerLogoData: ""
+    };
+
+    function getSellerLogoHtml() {
+      const tf = state.taxForm || {};
+      if (tf.sellerLogoType === "IMAGE" && tf.sellerLogoData) {
+        return `<img src="${tf.sellerLogoData}" alt="โลโก้บริษัท" class="max-h-16 max-w-[180px] object-contain block" />`;
+      }
+      return DEFAULT_DIGITALSERVE_LOGO_SVG;
+    }
+
+    function handleSellerLogoUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      if (file.size > 2 * 1024 * 1024) {
+        showToast("ไฟล์โลโก้ควรมีขนาดไม่เกิน 2MB", "warning");
+      }
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        state.taxForm.sellerLogoType = "IMAGE";
+        state.taxForm.sellerLogoData = e.target.result;
+        saveState();
+        renderTaxPreview();
+        showToast("อัปโหลดโลโก้บริษัทลงใบกำกับภาษีเรียบร้อยแล้ว");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function resetSellerLogoToDefault() {
+      state.taxForm.sellerLogoType = "SVG";
+      state.taxForm.sellerLogoData = "";
+      const fileInput = document.getElementById("tax-seller-logo-file");
+      if (fileInput) fileInput.value = "";
+      saveState();
+      renderTaxPreview();
+      showToast("คืนค่าโลโก้เป็น DIGITALSERVE เรียบร้อยแล้ว");
+    }
+
     let state = {
       activePart: "PART_1",
       activeSubTab: "triage",
       stock: [],
       orders: [],
+      invoiceCounter: 1,
       selectedOrderNos: [],
       orderStatusFilter: "ALL",
       activePackOrderNo: "261210A89101",
@@ -1578,12 +1725,16 @@
       taxForm: {
         docType: "FULL",
         docNo: "TAX-202612-001",
+        invoiceNo: "",
+        saCode: "S",
         docDate: "2026-12-10",
         vatMode: "INC",
-        sellerName: "บริษัท ดีจีเอส เทรดดิ้ง จำกัด (FinallyShop)",
-        sellerId: "0105562045891",
-        sellerBranch: "สำนักงานใหญ่",
-        sellerAddr: "99/88 ถนนรามคำแหง แขวงหัวหมาก เขตบางกะปิ กรุงเทพมหานคร 10240 โทร. 02-123-4567",
+        sellerName: DEFAULT_SELLER_INFO.sellerName,
+        sellerId: DEFAULT_SELLER_INFO.sellerId,
+        sellerBranch: DEFAULT_SELLER_INFO.sellerBranch,
+        sellerAddr: DEFAULT_SELLER_INFO.sellerAddr,
+        sellerLogoType: DEFAULT_SELLER_INFO.sellerLogoType,
+        sellerLogoData: DEFAULT_SELLER_INFO.sellerLogoData,
         buyerName: "",
         buyerId: "",
         buyerBranch: "สำนักงานใหญ่",
@@ -1697,6 +1848,7 @@
         activeSubTab: "triage",
         stock: stockClone,
         orders: ordersClone,
+        invoiceCounter: ordersClone.filter(o => o.stockConfirmed).length + 1,
         selectedOrderNos: [],
         orderStatusFilter: "ALL",
         activePackOrderNo: ordersClone[0].orderNo,
@@ -1709,12 +1861,16 @@
         taxForm: {
           docType: "FULL",
           docNo: "TAX-202612-001",
+          invoiceNo: defaultBuyerOrd.invoiceNo || "INV-20261210-002",
+          saCode: defaultBuyerOrd.saCode || "S",
           docDate: "2026-12-10",
           vatMode: "INC",
-          sellerName: "บริษัท ดีจีเอส เทรดดิ้ง จำกัด (FinallyShop)",
-          sellerId: "0105562045891",
-          sellerBranch: "สำนักงานใหญ่",
-          sellerAddr: "99/88 ถนนรามคำแหง แขวงหัวหมาก เขตบางกะปิ กรุงเทพมหานคร 10240 โทร. 02-123-4567",
+          sellerName: DEFAULT_SELLER_INFO.sellerName,
+          sellerId: DEFAULT_SELLER_INFO.sellerId,
+          sellerBranch: DEFAULT_SELLER_INFO.sellerBranch,
+          sellerAddr: DEFAULT_SELLER_INFO.sellerAddr,
+          sellerLogoType: DEFAULT_SELLER_INFO.sellerLogoType,
+          sellerLogoData: DEFAULT_SELLER_INFO.sellerLogoData,
           buyerName: defaultBuyerOrd.recipientName,
           buyerId: defaultBuyerOrd.taxId,
           buyerBranch: defaultBuyerOrd.branch,
@@ -1759,6 +1915,14 @@
 
     function getOrderNetTotal(order) {
       return (order.items || []).reduce((sum, it) => sum + (Number(it.qty || 0) * Number(it.unitPrice || 0)), 0);
+    }
+
+    function generateNextInvoiceNo(orderDate) {
+      state.invoiceCounter = (Number(state.invoiceCounter) || 1);
+      const dateCompact = String(orderDate || new Date().toISOString().slice(0, 10)).replace(/-/g, "");
+      const seq = String(state.invoiceCounter).padStart(3, "0");
+      state.invoiceCounter += 1;
+      return `INV-${dateCompact}-${seq}`;
     }
 
     function showToast(message, type = "success") {
@@ -1883,7 +2047,7 @@
       if (subId === "triage") renderTriageTable();
       if (subId === "pickpack") { renderPickList(); populatePackOrderDropdown(); renderPackStation(); }
       if (subId === "inbound") { populateInboundProductSelect(); renderInboundQueue(); }
-      if (subId === "stock") { populateBrandFilter(); renderStockTable(); }
+      if (subId === "stock") { populateBrandFilter(); renderStockDailySummary(); renderStockTable(); }
       if (subId === "history") renderHistoryTable();
       if (subId === "tax") { populateTaxOrderDropdown(); syncTaxFormToInputs(); renderTaxItemsEditor(); renderTaxPreview(); }
     }
@@ -1963,6 +2127,8 @@
       document.getElementById("cnt-DEDUCTED").textContent = deductedOrders.length;
       document.getElementById("cnt-EXCLUDED").textContent = excludedOrders.length;
       document.getElementById("selected-count").textContent = state.selectedOrderNos.length;
+      const printCntEl = document.getElementById("print-selected-count");
+      if (printCntEl) printCntEl.textContent = state.selectedOrderNos.length;
 
       const list = getFilteredOrders();
       const tbody = document.getElementById("triage-tbody");
@@ -2002,13 +2168,21 @@
         return `
           <tr class="${excluded ? "bg-rose-50/40 opacity-75" : o.stockConfirmed ? "bg-emerald-50/20" : "hover:bg-slate-50"} transition">
             <td class="py-3 px-3 text-center">
-              ${!excluded && !o.stockConfirmed ? `
+              ${!excluded ? `
                 <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleOrderSelection('${o.orderNo}', this.checked)" class="rounded border-slate-400 w-4 h-4 cursor-pointer" />
               ` : `<span class="text-slate-300">-</span>`}
             </td>
             <td class="py-3 px-3 whitespace-nowrap">
               <div class="font-mono font-bold text-slate-900">${o.orderNo}</div>
               <div class="text-[11px] text-slate-500">${o.orderDate}</div>
+            </td>
+            <td class="py-3 px-3 whitespace-nowrap">
+              <div class="font-mono text-[11px] font-bold ${o.invoiceNo ? "text-emerald-700" : "text-slate-400"}">${o.invoiceNo || "รอรัน Invoice"}</div>
+              <div class="text-[11px] mt-0.5">
+                ${o.saCode
+                  ? `<span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 font-mono font-bold">S/A: ${o.saCode}</span>`
+                  : `<span class="text-slate-400">S/A: -</span>`}
+              </div>
             </td>
             <td class="py-3 px-3 whitespace-nowrap">
               <span class="px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-800 border border-slate-200">${getShopName(o.shopCode)}</span>
@@ -2060,6 +2234,8 @@
 
       document.getElementById("edit-ord-orig-no").value = order.orderNo;
       document.getElementById("edit-ord-no").value = order.orderNo;
+      document.getElementById("edit-ord-invoice").value = order.invoiceNo || "";
+      document.getElementById("edit-ord-sa").value = order.saCode || "";
       document.getElementById("edit-ord-date").value = order.orderDate || "2026-12-10";
 
       const shopSel = document.getElementById("edit-ord-shop");
@@ -2247,6 +2423,8 @@
       }
 
       order.orderNo = newOrderNo;
+      order.invoiceNo = document.getElementById("edit-ord-invoice").value.trim();
+      order.saCode = document.getElementById("edit-ord-sa").value.trim();
       order.orderDate = document.getElementById("edit-ord-date").value;
       order.shopCode = newShopCode;
       order.orderStatus = document.getElementById("edit-ord-status").value;
@@ -2281,10 +2459,12 @@
         state.selectedOrderNos = state.selectedOrderNos.filter(id => id !== orderNo);
       }
       document.getElementById("selected-count").textContent = state.selectedOrderNos.length;
+      const printCntEl = document.getElementById("print-selected-count");
+      if (printCntEl) printCntEl.textContent = state.selectedOrderNos.length;
     }
 
     function toggleSelectAllOrders(isChecked) {
-      const eligible = getFilteredOrders().filter(o => !isOrderExcluded(o) && !o.stockConfirmed).map(o => o.orderNo);
+      const eligible = getFilteredOrders().filter(o => !isOrderExcluded(o)).map(o => o.orderNo);
       state.selectedOrderNos = isChecked ? eligible : [];
       renderTriageTable();
     }
@@ -2292,6 +2472,13 @@
     function executeStockDeduction(orderNo) {
       const order = state.orders.find(o => o.orderNo === orderNo);
       if (!order || isOrderExcluded(order) || order.stockConfirmed) return false;
+
+      if (!order.invoiceNo) {
+        order.invoiceNo = generateNextInvoiceNo(order.orderDate);
+      }
+      if (!order.saCode) {
+        order.saCode = "S";
+      }
 
       const shopName = getShopName(order.shopCode);
       (order.items || []).forEach(it => {
@@ -2302,14 +2489,14 @@
           appendMovementLog({
             type: "OUTBOUND",
             refNo: order.orderNo,
-            shopOrSource: shopName,
+            shopOrSource: `${shopName} • ${order.invoiceNo} [S/A:${order.saCode}]`,
             sku: stk.code,
             itemName: stk.name,
             brand: stk.brand,
             deltaQty: -Number(it.qty || 0),
             beforeOnline,
             afterOnline: stk.online,
-            note: "ตัดสต็อกออนไลน์ตามออเดอร์รายวัน"
+            note: `ตัดสต็อกออนไลน์ (Invoice: ${order.invoiceNo}, S/A: ${order.saCode})`
           });
         }
       });
@@ -2845,6 +3032,7 @@
     }
 
     function renderStockTable() {
+      renderStockDailySummary();
       const list = getFilteredStock();
       const tbody = document.getElementById("stock-tbody");
       tbody.innerHTML = list.map(s => {
@@ -2954,27 +3142,142 @@
       showToast(`เพิ่มสินค้า ${code} เข้าระบบเรียบร้อยแล้ว`);
     }
 
-    function openEditSkuModal(code) {
-      const stk = state.stock.find(s => s.code === code);
-      if (!stk) return;
+    function handleQuickSkuEnter(event) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        quickAddBarcodeProduct();
+      }
+    }
 
-      document.getElementById("edit-sku-orig-code").value = stk.code;
-      document.getElementById("edit-sku-code").value = stk.code;
-      document.getElementById("edit-sku-internal").value = stk.sku || "";
-      document.getElementById("edit-sku-name").value = stk.name;
-      document.getElementById("edit-sku-brand").value = stk.brand;
-      document.getElementById("edit-sku-price").value = stk.price;
-      document.getElementById("edit-sku-min").value = stk.minStock ?? 15;
-      document.getElementById("edit-sku-ready").value = stk.ready;
-      document.getElementById("edit-sku-online").value = stk.online;
-      document.getElementById("edit-sku-reason").value = "";
-      document.getElementById("edit-sku-sync-orders").checked = true;
+    function quickAddBarcodeProduct() {
+      const barcodeInput = document.getElementById("quick-sku-barcode");
+      const nameInput = document.getElementById("quick-sku-name");
+      const brandInput = document.getElementById("quick-sku-brand");
+      const priceInput = document.getElementById("quick-sku-price");
+      const qtyInput = document.getElementById("quick-sku-qty");
 
-      const brands = [...new Set(state.stock.map(s => s.brand))].sort();
-      document.getElementById("brand-suggestions").innerHTML = brands.map(b => `<option value="${b}">`).join("");
+      const code = barcodeInput.value.trim();
+      const brand = brandInput.value.trim() || "General";
+      const price = Math.max(0, Number(priceInput.value) || 0);
+      const addQty = Math.max(0, Number(qtyInput.value) || 0);
+      let name = nameInput.value.trim();
 
-      document.getElementById("edit-sku-modal").classList.remove("hidden");
-      lucide.createIcons();
+      if (!code) {
+        showToast("กรุณากรอกบาร์โค้ดตัวเลขสินค้า", "error");
+        barcodeInput.focus();
+        return;
+      }
+
+      const existing = state.stock.find(s => s.code === code);
+      if (existing) {
+        const beforeOnline = existing.online;
+        existing.ready += addQty;
+        existing.online += addQty;
+        if (name) existing.name = name;
+        if (price > 0) existing.price = price;
+        if (brand) existing.brand = brand;
+
+        appendMovementLog({
+          type: "INBOUND",
+          refNo: "QUICK-ADD",
+          shopOrSource: "คีย์แอดบาร์โค้ดด่วน (คลังสินค้า)",
+          sku: existing.code,
+          itemName: existing.name,
+          brand: existing.brand,
+          deltaQty: addQty,
+          beforeOnline,
+          afterOnline: existing.online,
+          note: `คีย์เพิ่มยอดบาร์โค้ดเดิม +${addQty} ชิ้น`
+        });
+
+        saveState();
+        updateHeaderBadges();
+        renderStockTable();
+        barcodeInput.value = "";
+        nameInput.value = "";
+        barcodeInput.focus();
+        showToast(`บวกสต็อกบาร์โค้ด ${code} เพิ่ม +${addQty} ชิ้นเรียบร้อยแล้ว`);
+        return;
+      }
+
+      if (!name) {
+        name = `สินค้าบาร์โค้ด ${code}`;
+      }
+
+      const skuCode = `${brand.slice(0, 3).toUpperCase().replace(/[^A-Z0-9]/g, "X") || "SKU"}-${code.slice(-4)}`;
+      state.stock.unshift({
+        code,
+        sku: skuCode,
+        name,
+        brand,
+        price,
+        minStock: 15,
+        ready: addQty,
+        online: addQty
+      });
+
+      appendMovementLog({
+        type: "INBOUND",
+        refNo: "QUICK-NEW",
+        shopOrSource: "คีย์เพิ่มสินค้าและบาร์โค้ดใหม่",
+        sku: code,
+        itemName: name,
+        brand,
+        deltaQty: addQty,
+        beforeOnline: 0,
+        afterOnline: addQty,
+        note: `คีย์สินค้าใหม่และบาร์โค้ด ${code} (SKU: ${skuCode})`
+      });
+
+      saveState();
+      updateHeaderBadges();
+      populateBrandFilter();
+      renderStockTable();
+      barcodeInput.value = "";
+      nameInput.value = "";
+      barcodeInput.focus();
+      showToast(`แอดสินค้าใหม่บาร์โค้ด ${code} (${addQty} ชิ้น) เรียบร้อยแล้ว`);
+    }
+
+    function renderStockDailySummary() {
+      const dateInput = document.getElementById("stock-daily-date");
+      if (!dateInput) return;
+      if (!dateInput.value) {
+        dateInput.value = new Date().toISOString().slice(0, 10);
+      }
+      const selectedDate = dateInput.value;
+      const dayLogs = (state.movementLogs || []).filter(l => l.dateOnly === selectedDate);
+
+      let inTotal = 0;
+      let outTotal = 0;
+      let netDelta = 0;
+
+      dayLogs.forEach(l => {
+        const d = Number(l.deltaQty || 0);
+        netDelta += d;
+        if (d > 0) inTotal += d;
+        else if (d < 0) outTotal += Math.abs(d);
+      });
+
+      const totalOnline = (state.stock || []).reduce((sum, s) => sum + Number(s.online || 0), 0);
+      const totalReady = (state.stock || []).reduce((sum, s) => sum + Number(s.ready || 0), 0);
+
+      const netEl = document.getElementById("stock-daily-net-delta");
+      const txEl = document.getElementById("stock-daily-tx-count");
+      const inEl = document.getElementById("stock-daily-in-total");
+      const outEl = document.getElementById("stock-daily-out-total");
+      const totOnlineEl = document.getElementById("stock-total-online-units");
+      const totReadyEl = document.getElementById("stock-total-ready-units");
+
+      if (netEl) {
+        netEl.textContent = `${netDelta > 0 ? "+" : ""}${netDelta.toLocaleString()} ชิ้น`;
+        netEl.className = `text-2xl font-bold mt-1.5 ${netDelta > 0 ? "text-emerald-700" : netDelta < 0 ? "text-rose-600" : "text-slate-800"}`;
+      }
+      if (txEl) txEl.textContent = `ความเคลื่อนไหว ${dayLogs.length} รายการ (${selectedDate})`;
+      if (inEl) inEl.textContent = `+${inTotal.toLocaleString()}`;
+      if (outEl) outEl.textContent = `-${outTotal.toLocaleString()}`;
+      if (totOnlineEl) totOnlineEl.textContent = `${totalOnline.toLocaleString()} ชิ้น`;
+      if (totReadyEl) totReadyEl.textContent = `พร้อมขายรวม ${totalReady.toLocaleString()} ชิ้น`;
     }
 
     function saveEditedSku() {
@@ -3246,11 +3549,19 @@
     function loadOrderIntoTaxForm(orderNo) {
       const order = state.orders.find(o => o.orderNo === orderNo);
       if (!order) return;
+      if (!order.invoiceNo) {
+        order.invoiceNo = generateNextInvoiceNo(order.orderDate);
+      }
+      if (!order.saCode) {
+        order.saCode = "S";
+      }
       state.taxForm.buyerName = order.recipientName;
       state.taxForm.buyerId = order.taxId || "";
       state.taxForm.buyerBranch = order.branch || "สำนักงานใหญ่";
       state.taxForm.buyerAddr = order.address;
       state.taxForm.orderRef = order.orderNo;
+      state.taxForm.invoiceNo = order.invoiceNo;
+      state.taxForm.saCode = order.saCode;
       state.taxForm.trackingRef = order.trackingNo || "";
       state.taxForm.items = (order.items || []).map(it => ({
         sku: it.sku,
@@ -3262,7 +3573,7 @@
       syncTaxFormToInputs();
       renderTaxItemsEditor();
       renderTaxPreview();
-      showToast(`ดึงข้อมูลออเดอร์ ${orderNo} เข้าใบกำกับภาษีแล้ว`);
+      showToast(`ดึงข้อมูลออเดอร์ ${orderNo} (Invoice: ${order.invoiceNo}, S/A: ${order.saCode}) เข้าใบกำกับภาษีแล้ว`);
     }
 
     function syncTaxFormToInputs() {
@@ -3270,6 +3581,8 @@
       document.getElementById("tax-doc-type").value = tf.docType;
       document.getElementById("tax-vat-mode").value = tf.vatMode;
       document.getElementById("tax-doc-no").value = tf.docNo;
+      document.getElementById("tax-invoice-no").value = tf.invoiceNo || "";
+      document.getElementById("tax-sa-code").value = tf.saCode || "";
       document.getElementById("tax-doc-date").value = tf.docDate;
       document.getElementById("tax-seller-name").value = tf.sellerName;
       document.getElementById("tax-seller-id").value = tf.sellerId;
@@ -3288,6 +3601,8 @@
       tf.docType = document.getElementById("tax-doc-type").value;
       tf.vatMode = document.getElementById("tax-vat-mode").value;
       tf.docNo = document.getElementById("tax-doc-no").value;
+      tf.invoiceNo = document.getElementById("tax-invoice-no").value.trim();
+      tf.saCode = document.getElementById("tax-sa-code").value.trim();
       tf.docDate = document.getElementById("tax-doc-date").value;
       tf.sellerName = document.getElementById("tax-seller-name").value;
       tf.sellerId = document.getElementById("tax-seller-id").value;
@@ -3375,10 +3690,13 @@
 
       const html = `
         <div class="flex justify-between items-start border-b-2 border-slate-900 pb-4 mb-4">
-          <div class="max-w-[440px]">
-            <div class="text-base font-bold text-slate-900">${tf.sellerName}</div>
-            <div class="text-[11px] text-slate-700 mt-1">${tf.sellerAddr}</div>
-            <div class="text-[11px] text-slate-800 font-semibold mt-1">
+          <div class="max-w-[450px] space-y-1.5">
+            <div class="flex items-center gap-3">
+              ${getSellerLogoHtml()}
+              <div class="text-base font-bold text-slate-900">${tf.sellerName}</div>
+            </div>
+            <div class="text-[11px] text-slate-700">${tf.sellerAddr}</div>
+            <div class="text-[11px] text-slate-800 font-semibold">
               เลขประจำตัวผู้เสียภาษี: <span class="font-mono">${tf.sellerId}</span> (${tf.sellerBranch})
             </div>
           </div>
@@ -3388,6 +3706,8 @@
             <div class="text-[10px] text-slate-500 font-semibold">${titleEn}</div>
             <div class="mt-2 text-xs">
               <div>เลขที่เอกสาร: <strong class="font-mono">${tf.docNo}</strong></div>
+              <div>เลขที่ Invoice: <strong class="font-mono text-emerald-800">${tf.invoiceNo || "-"}</strong></div>
+              <div>S/A: <strong class="font-mono">${tf.saCode || "-"}</strong></div>
               <div>วันที่เอกสาร: <strong>${tf.docDate}</strong></div>
             </div>
           </div>
@@ -3405,6 +3725,8 @@
           </div>
           <div class="col-span-4 border-l border-slate-300 pl-3 space-y-1">
             <div><span class="text-slate-500">อ้างอิงออเดอร์:</span><br/><strong class="font-mono">${tf.orderRef || "-"}</strong></div>
+            <div><span class="text-slate-500">เลขที่ Invoice:</span> <strong class="font-mono">${tf.invoiceNo || "-"}</strong></div>
+            <div><span class="text-slate-500">S/A:</span> <strong class="font-mono">${tf.saCode || "-"}</strong></div>
             <div><span class="text-slate-500">เลขพัสดุ (Tracking):</span><br/><strong class="font-mono">${tf.trackingRef || "-"}</strong></div>
           </div>
         </div>
@@ -3483,7 +3805,11 @@
     }
 
     function printDailyOrdersReport() {
-      const list = getFilteredOrders().filter(o => !isOrderExcluded(o));
+      const list = state.orders.filter(o => !isOrderExcluded(o) && state.selectedOrderNos.includes(o.orderNo));
+      if (list.length === 0) {
+        showToast("กรุณาติ๊กเลือกช่องว่างด้านหน้ารายการที่ต้องการพิมพ์ก่อน", "warning");
+        return;
+      }
       const rows = list.map((o, idx) => `
         <tr>
           <td style="border:1px solid #333; padding:5px; text-align:center;">${idx + 1}</td>
@@ -3497,8 +3823,8 @@
 
       triggerA4Print(`
         <div style="font-family:'Prompt',sans-serif; font-size:11px;">
-          <h2 style="margin:0 0 8px 0; font-size:18px;">รายงานสรุปออเดอร์รายวันพร้อมจัดส่ง (DGS WMS)</h2>
-          <p style="margin:0 0 12px 0;">วันที่พิมพ์: 2026-12-10 | จำนวนทั้งหมด: ${list.length} ออเดอร์</p>
+          <h2 style="margin:0 0 8px 0; font-size:18px;">รายงานสรุปรายการออเดอร์ที่เลือก (DGS WMS)</h2>
+          <p style="margin:0 0 12px 0;">วันที่พิมพ์: 2026-12-10 | จำนวนที่เลือกพิมพ์: ${list.length} ออเดอร์</p>
           <table style="width:100%; border-collapse:collapse;">
             <thead>
               <tr style="background:#eee;">
@@ -3567,9 +3893,12 @@
       triggerA4Print(`
         <div style="font-family:'Prompt',sans-serif; font-size:13px; border:2px solid #000; padding:18px;">
           <div style="display:flex; justify-content:space-between; border-bottom:2px solid #000; padding-bottom:10px; margin-bottom:12px;">
-            <div>
-              <strong style="font-size:16px;">ผู้ส่ง: บริษัท ดีจีเอส เทรดดิ้ง จำกัด (FinallyShop)</strong><br/>
-              <span>99/88 ถ.รามคำแหง แขวงหัวหมาก เขตบางกะปิ กทม. 10240</span>
+            <div style="display:flex; align-items:flex-start; gap:10px;">
+              ${getSellerLogoHtml()}
+              <div>
+                <strong style="font-size:16px;">ผู้ส่ง: ${state.taxForm.sellerName || "บริษัท ดิจิตอลเซิร์ฟ จำกัด"}</strong><br/>
+                <span>${state.taxForm.sellerAddr || "163 รามคำแหง 24 แยก 34 หัวหมาก บางกะปิ กรุงเทพมหานคร 10240 โทร : 02-719-0120 โทรสาร : 02-719-0121"}</span>
+              </div>
             </div>
             <div style="text-align:right;">
               <strong style="font-size:16px;">${order.courier}</strong><br/>
@@ -4227,6 +4556,10 @@
     // =========================================================================
     window.onload = function () {
       loadState();
+      const stockDateEl = document.getElementById("stock-daily-date");
+      if (stockDateEl && !stockDateEl.value) {
+        stockDateEl.value = new Date().toISOString().slice(0, 10);
+      }
       populateShopDropdowns();
       populateBrandFilter();
       updateCloudStatusIndicator();
