@@ -58,9 +58,11 @@
             <div class="flex items-center gap-2">
               <h1 class="font-bold text-base sm:text-lg tracking-tight text-white">DGS WMS & Tax Pro</h1>
               <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                Production WMS v2.6
+                Production WMS v2.7 (Updated)
               </span>
             </div>
+            <p class="text-[11px] sm:text-xs text-slate-400">บริษัท ดิจิตอลเซิร์ฟ จำกัด • ระบบตัดสต็อกออนไลน์ • จัดของสแกนบาร์โค้ด & ใบกำกับภาษี A4</p>
+          </div>
             <p class="text-[11px] sm:text-xs text-slate-400">ระบบตัดสต็อกออนไลน์ • จัดของสแกนบาร์โค้ด • รับของนำเข้า & ใบกำกับภาษี A4</p>
           </div>
         </div>
@@ -1783,6 +1785,19 @@
               lastSyncAt: "",
               lastSyncStatus: "IDLE"
             };
+          }
+          if (!state.taxForm) {
+            state.taxForm = {};
+          }
+          if (!state.taxForm.sellerName || state.taxForm.sellerName.includes("ดีจีเอส") || state.taxForm.sellerName.includes("DGS")) {
+            state.taxForm.sellerName = DEFAULT_SELLER_INFO.sellerName;
+            state.taxForm.sellerId = DEFAULT_SELLER_INFO.sellerId;
+            state.taxForm.sellerBranch = DEFAULT_SELLER_INFO.sellerBranch;
+            state.taxForm.sellerAddr = DEFAULT_SELLER_INFO.sellerAddr;
+          }
+          if (!state.taxForm.sellerLogoType) {
+            state.taxForm.sellerLogoType = DEFAULT_SELLER_INFO.sellerLogoType;
+            state.taxForm.sellerLogoData = DEFAULT_SELLER_INFO.sellerLogoData;
           }
           return;
         } catch (e) {
