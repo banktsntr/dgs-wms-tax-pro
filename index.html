@@ -1678,7 +1678,7 @@
     function getSellerLogoHtml() {
       const tf = state.taxForm || {};
       if (tf.sellerLogoType === "IMAGE" && tf.sellerLogoData) {
-        return `<img src="${tf.sellerLogoData}" alt="โลโก้บริษัท" class="max-h-16 max-w-[180px] object-contain block" />`;
+        return `<img src="${tf.sellerLogoData}" alt="โลโก้บริษัท ดิจิตอลเซิร์ฟ จำกัด" class="max-h-16 max-w-[190px] object-contain block" />`;
       }
       return DEFAULT_DIGITALSERVE_LOGO_SVG;
     }
@@ -3690,12 +3690,14 @@
 
       const html = `
         <div class="flex justify-between items-start border-b-2 border-slate-900 pb-4 mb-4">
-          <div class="max-w-[450px] space-y-1.5">
-            <div class="flex items-center gap-3">
-              ${getSellerLogoHtml()}
-              <div class="text-base font-bold text-slate-900">${tf.sellerName}</div>
+          <div class="max-w-[460px] space-y-1.5">
+            <div class="flex items-start gap-3">
+              <div class="shrink-0">${getSellerLogoHtml()}</div>
+              <div class="space-y-0.5">
+                <div class="text-base font-bold text-slate-900">${tf.sellerName || DEFAULT_SELLER_INFO.sellerName}</div>
+                <div class="text-[11px] text-slate-700">${tf.sellerAddr || DEFAULT_SELLER_INFO.sellerAddr}</div>
+              </div>
             </div>
-            <div class="text-[11px] text-slate-700">${tf.sellerAddr}</div>
             <div class="text-[11px] text-slate-800 font-semibold">
               เลขประจำตัวผู้เสียภาษี: <span class="font-mono">${tf.sellerId}</span> (${tf.sellerBranch})
             </div>
