@@ -47,6 +47,9 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="openManualOrderModal()" class="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs sm:text-sm font-bold shadow-xs transition">
+          ✍️ คีย์ออเดอร์แมนนวล
+        </button>
         <button type="button" onclick="openOrderImportModal()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-xs transition">
           📥 นำเข้าออเดอร์ (.xlsx / .csv)
         </button>
@@ -95,7 +98,7 @@
     <!-- NAVIGATION TABS -->
     <nav class="no-print flex flex-wrap gap-2 bg-white p-2 rounded-2xl border border-slate-200 shadow-2xs">
       <button type="button" data-tab="orders" onclick="switchTab('orders')" class="tab-btn px-4 py-2 rounded-xl text-sm font-bold bg-indigo-600 text-white">
-        1. ออเดอร์รายวัน & แก้ไขจำนวน
+        1. ออเดอร์สินค้าออนไลน์
       </button>
       <button type="button" data-tab="stock" onclick="switchTab('stock')" class="tab-btn px-4 py-2 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100">
         2. คลังสต็อกสินค้า (ไฟล์เดียว)
@@ -108,26 +111,51 @@
       </button>
     </nav>
 
-    <!-- TAB 1: ORDERS -->
+    <!-- TAB 1: ONLINE ORDERS -->
     <section id="tab-orders" class="tab-panel space-y-4">
       <div class="no-print bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100 text-[11px]">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-bold text-slate-600">โฟลเดอร์สำรองออเดอร์ (แยก Lazada / Shopee และสร้างโฟลเดอร์ช่องทางอื่นอัตโนมัติ):</span>
+            <a href="https://drive.google.com/drive/folders/1r5XUT8AhFyZ2KBMTBKllFoqc4CQ2N12f?usp=drive_link" target="_blank" rel="noopener noreferrer"
+              class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold border border-indigo-200">
+              📁 เปิดโฟลเดอร์สำรองหลักบน Drive
+            </a>
+          </div>
+          <button type="button" onclick="openManualOrderModal()" class="px-3 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold">
+            ✍️ + คีย์ออเดอร์ออนไลน์ด้วยตัวเอง
+          </button>
+        </div>
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-2">
             <span class="text-xs font-bold text-slate-600">ร้านค้า / ช่องทาง:</span>
             <select id="order-shop-filter" onchange="renderOrdersTable()" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold bg-white">
               <option value="ALL">ทั้งหมด</option>
             </select>
-            <input id="order-search-input" oninput="renderOrdersTable()" type="text" placeholder="ค้นหาเลขที่ออเดอร์ / SKU / ชื่อสินค้า / ผู้รับ..." class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs w-64 bg-white" />
+            <span class="text-xs font-bold text-slate-600 ml-1">วันที่ (สูงสุด 60 วัน):</span>
+            <input id="order-date-from" onchange="enforce60DayOrderDateRange('from'); renderOrdersTable();" type="date" class="px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs bg-white" />
+            <span class="text-xs text-slate-400">-</span>
+            <input id="order-date-to" onchange="enforce60DayOrderDateRange('to'); renderOrdersTable();" type="date" class="px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs bg-white" />
+            <button type="button" onclick="resetOrderDateFilter60Days()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+              60 วันล่าสุด
+            </button>
+            <input id="order-search-input" oninput="renderOrdersTable()" type="text" placeholder="ค้นหาเลขที่ออเดอร์ / SKU / ชื่อสินค้า / ผู้รับ..." class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs w-56 bg-white" />
           </div>
           <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="openManualOrderModal()" class="px-3 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold">
+              ✍️ คีย์ออเดอร์แมนนวล
+            </button>
+            <button type="button" onclick="exportFilteredOrdersByDateView()" class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-bold">
+              📊 Export ออเดอร์ตามช่วงวันที่ (<span id="filtered-orders-count">0</span>)
+            </button>
             <button type="button" onclick="exportSelectedOrdersView()" class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold">
               📤 Export ออเดอร์ที่ติ๊กเลือก (<span id="selected-orders-count">0</span>)
             </button>
             <button type="button" onclick="downloadOrderTemplate()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
               📄 ดาวน์โหลดเทมเพลตออเดอร์
             </button>
-            <button type="button" onclick="syncOrdersOverwriteToCloud()" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold">
-              ☁️ เขียนทับไฟล์ออเดอร์บน Sheets & Drive
+            <button id="btn-batch-update-orders" type="button" onclick="syncSelectedOrdersBatchToCloud()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs">
+              ☁️ อัปเดตชีตแบบชุด (<span id="selected-for-sheet-count">0</span>)
             </button>
           </div>
         </div>
@@ -181,15 +209,15 @@
               <th class="py-3 px-4">รายการสินค้า & แก้ไขจำนวน</th>
               <th class="py-3 px-4 text-center">รวมชิ้น</th>
               <th class="py-3 px-4 text-right">ยอดรวม</th>
-              <th class="py-3 px-4 text-center no-print">จัดการ</th>
-            </tr>
-          </thead>
-          <tbody id="orders-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
-        </table>
-      </div>
-    </section>
+          <th class="py-3 px-4 text-center no-print">จัดการ</th>
+        </tr>
+      </thead>
+      <tbody id="orders-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
+    </table>
+  </div>
+</section>
 
-    <!-- TAB 2: STOCK (LINKED TO GOOGLE SHEET 1xMIlBIm9HiEMH1gpE0TR9EHHpJcUf87a) -->
+<!-- TAB 2: STOCK (LINKED TO GOOGLE SHEET 1xMIlBIm9HiEMH1gpE0TR9EHHpJcUf87a) -->
     <section id="tab-stock" class="tab-panel hidden space-y-4">
       <div class="no-print bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -319,79 +347,164 @@
           </div>
           <div class="sm:text-right">
             <div class="font-bold text-slate-500">วันที่ออกเอกสาร</div>
-            <div id="tax-preview-date" class="font-bold text-slate-900 mt-0.5"></div>
-          </div>
-        </div>
-
-        <table class="w-full text-xs border-collapse">
-          <thead>
-            <tr class="border-y border-slate-300 bg-slate-50 font-bold text-slate-700">
-              <th class="py-2 px-3 text-left">SKU</th>
-              <th class="py-2 px-3 text-left">รายการสินค้า</th>
-              <th class="py-2 px-3 text-center">จำนวน</th>
-              <th class="py-2 px-3 text-right">ราคา/หน่วย</th>
-              <th class="py-2 px-3 text-right">รวมเงิน</th>
-            </tr>
-          </thead>
-          <tbody id="tax-preview-items" class="divide-y divide-slate-100"></tbody>
-        </table>
-
-        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pt-4 border-t border-slate-200 text-xs">
-          <div class="bg-slate-50 px-4 py-2.5 rounded-xl font-bold text-slate-700">
-            ตัวอักษร: <span id="tax-preview-thai-baht" class="text-indigo-700">ศูนย์บาทถ้วน</span>
-          </div>
-          <div class="space-y-1 text-right min-w-[220px]">
-            <div>มูลค่าก่อน VAT: <span id="tax-preview-subtotal" class="font-bold">0.00</span> บาท</div>
-            <div>ภาษีมูลค่าเพิ่ม 7%: <span id="tax-preview-vat" class="font-bold">0.00</span> บาท</div>
-            <div class="text-sm font-extrabold text-slate-900 pt-1 border-t border-slate-200">
-              ยอดสุทธิ: <span id="tax-preview-grand" class="text-indigo-700">0.00</span> บาท
-            </div>
-          </div>
+          <div id="tax-preview-date" class="font-bold text-slate-900 mt-0.5"></div>
         </div>
       </div>
 
-      <div class="no-print bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
-        <h3 class="text-sm font-extrabold text-slate-800 mb-3">ทะเบียนใบกำกับภาษีที่พิมพ์สมบูรณ์แล้ว (บันทึกใน Google Drive)</h3>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr class="bg-slate-50 border-b border-slate-200 font-bold text-slate-600">
-                <th class="py-2 px-3">เลขที่เอกสาร</th>
-                <th class="py-2 px-3">เลขออเดอร์</th>
-                <th class="py-2 px-3">ผู้ซื้อ</th>
-                <th class="py-2 px-3">เวลาที่พิมพ์สมบูรณ์</th>
-                <th class="py-2 px-3">ลิงก์ Google Drive</th>
-                <th class="py-2 px-3 text-right">ยอดสุทธิ</th>
-              </tr>
-            </thead>
-            <tbody id="saved-tax-tbody" class="divide-y divide-slate-100"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
+      <table class="w-full text-xs border-collapse">
+        <thead>
+          <tr class="border-y border-slate-300 bg-slate-50 font-bold text-slate-700">
+            <th class="py-2 px-3 text-left">SKU</th>
+            <th class="py-2 px-3 text-left">รายการสินค้า</th>
+            <th class="py-2 px-3 text-center">จำนวน</th>
+            <th class="py-2 px-3 text-right">ราคา/หน่วย</th>
+            <th class="py-2 px-3 text-right">รวมเงิน</th>
+          </tr>
+        </thead>
+        <tbody id="tax-preview-items" class="divide-y divide-slate-100"></tbody>
+      </table>
 
-    <!-- TAB 4: AUDIT LOG & BACKUP HISTORY -->
-    <section id="tab-audit" class="tab-panel hidden space-y-4">
-      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
-        <h3 class="text-sm font-extrabold text-slate-800 mb-3">บันทึกการกระทำทั้งหมด (Activity Audit Log)</h3>
-        <div class="overflow-x-auto max-h-96">
-          <table class="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr class="bg-slate-50 border-b border-slate-200 font-bold text-slate-600">
-                <th class="py-2 px-3">เวลา</th>
-                <th class="py-2 px-3">ผู้ทำรายการ</th>
-                <th class="py-2 px-3">หมวด</th>
-                <th class="py-2 px-3">การกระทำ</th>
-                <th class="py-2 px-3">อ้างอิง</th>
-                <th class="py-2 px-3">รายละเอียด</th>
-              </tr>
-            </thead>
-            <tbody id="audit-tbody" class="divide-y divide-slate-100"></tbody>
-          </table>
+      <div class="flex justify-end pt-2">
+        <div class="w-64 space-y-1 text-xs">
+          <div class="flex justify-between text-slate-600">
+            <span>ยอดก่อน VAT</span>
+            <span id="tax-preview-subtotal" class="font-mono font-semibold">0.00</span>
+          </div>
+          <div class="flex justify-between text-slate-600">
+            <span>ภาษีมูลค่าเพิ่ม (VAT 7%)</span>
+            <span id="tax-preview-vat" class="font-mono font-semibold">0.00</span>
+          </div>
+          <div class="flex justify-between text-sm font-extrabold text-slate-900 border-t border-slate-200 pt-1.5">
+            <span>ยอดสุทธิ</span>
+            <span id="tax-preview-grand" class="font-mono">0.00</span>
+          </div>
         </div>
       </div>
-    </section>
-  </main>
+    </div>
+
+    <div class="no-print bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-x-auto">
+      <div class="px-4 py-3 border-b border-slate-100 text-xs font-extrabold text-slate-700">
+        ทะเบียนใบกำกับภาษีที่พิมพ์สมบูรณ์แล้ว
+      </div>
+      <table class="w-full text-left border-collapse text-xs">
+        <thead>
+          <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600">
+            <th class="py-2.5 px-3">เลขที่เอกสาร</th>
+            <th class="py-2.5 px-3">เลขออเดอร์</th>
+            <th class="py-2.5 px-3">ผู้ซื้อ</th>
+            <th class="py-2.5 px-3">เวลาพิมพ์สมบูรณ์</th>
+            <th class="py-2.5 px-3">ไฟล์ Drive</th>
+            <th class="py-2.5 px-3 text-right">ยอดสุทธิ</th>
+          </tr>
+        </thead>
+        <tbody id="saved-tax-tbody" class="divide-y divide-slate-100"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TAB 4: AUDIT LOG -->
+  <section id="tab-audit" class="tab-panel hidden space-y-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-x-auto">
+      <div class="px-4 py-3 border-b border-slate-100 text-xs font-extrabold text-slate-700">
+        บันทึกทุกการกระทำในระบบ (Activity Audit Log)
+      </div>
+      <table class="w-full text-left border-collapse text-xs">
+        <thead>
+          <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600">
+            <th class="py-2.5 px-3">วัน-เวลา</th>
+            <th class="py-2.5 px-3">ผู้ใช้งาน/เครื่อง</th>
+            <th class="py-2.5 px-3">หมวดหมู่</th>
+            <th class="py-2.5 px-3">การกระทำ</th>
+            <th class="py-2.5 px-3">อ้างอิง</th>
+            <th class="py-2.5 px-3">รายละเอียด</th>
+          </tr>
+        </thead>
+        <tbody id="audit-tbody" class="divide-y divide-slate-100"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<!-- MODAL: คีย์ออเดอร์ออนไลน์แบบแมนนวล -->
+  <div id="manual-order-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
+    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-3xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900">✍️ คีย์ออเดอร์สินค้าออนไลน์ (แมนนวลแบบทั่วไป)</h3>
+          <p class="text-xs text-slate-500 mt-0.5">กรอกข้อมูลออเดอร์ทั่วไปและอัปเดตกลับลงชีตของร้านค้า Lazada หรือ Shopee อัตโนมัติ</p>
+        </div>
+        <button type="button" onclick="closeManualOrderModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+      </div>
+      <form onsubmit="saveManualOrder(event)" class="space-y-4 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">ช่องทางร้านค้า *</label>
+            <select id="mo-shop-code" required onchange="syncManualShopInput(this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold bg-white">
+              <option value="Lazada - DigitalServe Flagship">Lazada (อัปเดตลงชีต Lazada)</option>
+              <option value="Shopee - DigitalServe Official">Shopee (อัปเดตลงชีต Shopee)</option>
+              <option value="TikTok Shop - DigitalServe TH">TikTok Shop</option>
+              <option value="LINE OA / Direct">LINE OA / Direct</option>
+            </select>
+            <input id="mo-shop-custom" type="text" placeholder="หรือพิมพ์ชื่อร้านค้าเอง (เช่น Lazada ร้าน A)" class="mt-1.5 w-full px-3 py-1.5 rounded-xl border border-slate-200 text-[11px] bg-slate-50" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">เลขที่ออเดอร์ *</label>
+            <input id="mo-order-no" type="text" required placeholder="เช่น LZ-20261211-001" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono font-bold" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">วันที่ออเดอร์</label>
+            <input id="mo-order-date" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">ชื่อผู้รับ / ลูกค้า</label>
+            <input id="mo-recipient" type="text" placeholder="ชื่อ-นามสกุล ลูกค้า" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">เบอร์โทรศัพท์</label>
+            <input id="mo-phone" type="text" placeholder="เช่น 08x-xxx-xxxx" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">เลขประจำตัวผู้เสียภาษี (ถ้ามี)</label>
+            <input id="mo-tax-id" type="text" placeholder="เลขผู้เสียภาษี 13 หลัก" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">ขนส่ง</label>
+            <input id="mo-courier" type="text" placeholder="เช่น LEX / SPX / Flash" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">เลขพัสดุ (Tracking)</label>
+            <input id="mo-tracking" type="text" placeholder="เลขพัสดุ" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">หมายเหตุออเดอร์</label>
+            <input id="mo-note" type="text" placeholder="หมายเหตุเพิ่มเติม" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">ที่อยู่จัดส่ง</label>
+          <input id="mo-address" type="text" placeholder="บ้านเลขที่ ถนน แขวง/ตำบล เขต/อำเภอ จังหวัด รหัสไปรษณีย์" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+        </div>
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="font-bold text-slate-700">รายการสินค้าในออเดอร์ (เลือกจากสต็อกหรือพิมพ์ SKU)</label>
+            <button type="button" onclick="addManualOrderItemRow()" class="px-2.5 py-1 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-700 font-bold">
+              + เพิ่มรายการสินค้า
+            </button>
+          </div>
+          <datalist id="stock-sku-datalist"></datalist>
+          <div id="mo-items-container" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeManualOrderModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">ยกเลิก</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold">บันทึกออเดอร์และอัปเดตชีตร้านค้า</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <!-- MODAL: นำเข้าออเดอร์ (.xlsx / .csv) -->
   <div id="order-import-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
@@ -402,11 +515,20 @@
       </div>
       <div class="space-y-3 text-xs">
         <div>
-          <label class="block font-bold text-slate-700 mb-1">เลือกร้านค้า / พิมพ์ชื่อร้านค้าใหม่</label>
-          <input id="import-order-shop" list="shop-suggestions" type="text" placeholder="เช่น Shopee - DigitalServe Official" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold" />
+          <label class="block font-bold text-slate-700 mb-1">เลือกร้านค้า / ช่องทาง (Lazada หรือ Shopee)</label>
+          <select id="import-order-shop-select" onchange="syncImportShopChoice(this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold bg-white mb-2">
+            <option value="Lazada">Lazada (ชีต Lazada • รันเรียงต่อกัน)</option>
+            <option value="Shopee">Shopee (ชีต Shopee • รันเรียงต่อกัน)</option>
+            <option value="Lazada - DigitalServe Flagship">Lazada - DigitalServe Flagship</option>
+            <option value="Shopee - DigitalServe Official">Shopee - DigitalServe Official</option>
+            <option value="CUSTOM">พิมพ์ชื่อร้านค้าเอง...</option>
+          </select>
+          <input id="import-order-shop" list="shop-suggestions" type="text" value="Lazada" placeholder="เช่น Lazada หรือ Shopee" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold" />
           <datalist id="shop-suggestions">
-            <option value="Shopee - DigitalServe Official"></option>
+            <option value="Lazada"></option>
+            <option value="Shopee"></option>
             <option value="Lazada - DigitalServe Flagship"></option>
+            <option value="Shopee - DigitalServe Official"></option>
             <option value="TikTok Shop - DigitalServe TH"></option>
             <option value="LINE OA / Direct"></option>
           </datalist>
@@ -416,7 +538,7 @@
           <input id="import-order-file" type="file" accept=".xlsx,.xls,.csv" onchange="handleOrderFileImport(event)" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50" />
         </div>
         <p class="text-slate-500">
-          เมื่อนำเข้าแล้ว สามารถกดปุ่ม <strong>แก้ไข</strong> หรือแก้ช่อง <strong>จำนวนสินค้า</strong> ในตารางได้ทันที และระบบจะเขียนทับลงไฟล์ออเดอร์ที่เซฟไว้ใน Google Sheets & Google Drive
+          เมื่อนำเข้าแล้ว ระบบจะรันเรียงต่อกันในชีตของร้านค้า <strong>Lazada</strong> หรือ <strong>Shopee</strong> นั้นๆ โดยไม่ลบข้อมูลเดิม และสามารถกดปุ่ม <strong>แก้ไข</strong> หรือแก้ช่อง <strong>จำนวนสินค้า</strong> ในตารางได้ทันที
         </p>
       </div>
     </div>
@@ -571,8 +693,13 @@
     const STORAGE_KEY = "DGS_WMS_STATE_V3";
     const WEBHOOK_PERSIST_KEY = "DGS_WMS_WEBHOOK_URL_PERSIST";
     // หากต้องการฝัง Web App URL (/exec) ถาวรในโค้ด สามารถวางลิงก์ในเครื่องหมายคำพูดด้านล่างนี้ได้เลย
-    const DEFAULT_APPS_SCRIPT_WEBHOOK_URL = "";
+    const DEFAULT_APPS_SCRIPT_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbwTfIBoWELxhXmyu2h_QYyf1uz3Zwpvu36sGKL--ndUtdfdW3HfM431vMs-gyytqPtr/exec";
     const LINKED_STOCK_SPREADSHEET_ID = "1xMIlBIm9HiEMH1gpE0TR9EHHpJcUf87a";
+    const LAZADA_ORDERS_SPREADSHEET_ID = "1slW8T2xFyDRmKmu_Br0uO-aS2jUr0zwj";
+    const SHOPEE_ORDERS_SPREADSHEET_ID = "1nTvGgVZxKESlB68NJXEcYrhQS7sHHTYW";
+    const ORDERS_ROOT_FOLDER_ID = "1r5XUT8AhFyZ2KBMTBKllFoqc4CQ2N12f";
+    const LAZADA_ORDERS_FOLDER_ID = "1pEXw5jXlxqmWzX6Z2XYwnJl7brlB0wvV";
+    const SHOPEE_ORDERS_FOLDER_ID = "160HPZ31_Q6UjwgRfynQUSp18bsMGKUgb";
     let pendingStockImportItems = [];
     let pendingTaxDraft = null;
     let selectedOrderNos = new Set();
@@ -580,9 +707,115 @@
     let lastExportedOrdersRows = [];
     let lastExportedStockRows = [];
     let autoPulledLinkedStockOnce = false;
+    let isSyncingOrdersBatch = false;
+    const ORDER_RETENTION_DAYS = 60;
+
+    function getOrderEffectiveDateStr(order) {
+      const raw = String((order && (order.orderDate || order.createdAt)) || "").trim();
+      const match = raw.match(/^\d{4}-\d{2}-\d{2}/);
+      if (match) return match[0];
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function get60DayCutoffDateStr() {
+      const d = new Date();
+      d.setHours(0, 0, 0, 0);
+      d.setDate(d.getDate() - ORDER_RETENTION_DAYS);
+      const pad = n => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
+
+    function pruneOrdersOlderThan60Days() {
+      window.state = window.state || {};
+      const list = Array.isArray(window.state.orders) ? window.state.orders : [];
+      const cutoffStr = get60DayCutoffDateStr();
+      const kept = list.filter(o => {
+        if (!o || o.deletedAt) return false;
+        const effDate = getOrderEffectiveDateStr(o);
+        return effDate >= cutoffStr;
+      });
+      if (kept.length !== list.length) {
+        window.state.orders = kept;
+        saveStateLocal();
+      }
+    }
+
+    function initOrClampOrderDateFilters() {
+      const fromEl = document.getElementById("order-date-from");
+      const toEl = document.getElementById("order-date-to");
+      const cutoffStr = get60DayCutoffDateStr();
+      const todayStr = new Date().toISOString().slice(0, 10);
+      if (fromEl) {
+        fromEl.min = cutoffStr;
+        fromEl.max = todayStr;
+        if (!fromEl.value || fromEl.value < cutoffStr) fromEl.value = cutoffStr;
+      }
+      if (toEl) {
+        toEl.min = cutoffStr;
+        toEl.max = todayStr;
+        if (!toEl.value || toEl.value > todayStr || toEl.value < cutoffStr) toEl.value = todayStr;
+      }
+    }
+
+    function enforce60DayOrderDateRange(changedSide) {
+      const fromEl = document.getElementById("order-date-from");
+      const toEl = document.getElementById("order-date-to");
+      const cutoffStr = get60DayCutoffDateStr();
+      const todayStr = new Date().toISOString().slice(0, 10);
+
+      if (fromEl) {
+        fromEl.min = cutoffStr;
+        fromEl.max = todayStr;
+        if (fromEl.value && fromEl.value < cutoffStr) {
+          fromEl.value = cutoffStr;
+          showToast("ดูข้อมูลย้อนหลังได้สูงสุด 60 วัน", "info");
+        }
+        if (fromEl.value && fromEl.value > todayStr) fromEl.value = todayStr;
+      }
+      if (toEl) {
+        toEl.min = cutoffStr;
+        toEl.max = todayStr;
+        if (toEl.value && toEl.value < cutoffStr) toEl.value = cutoffStr;
+        if (toEl.value && toEl.value > todayStr) toEl.value = todayStr;
+      }
+      if (fromEl && toEl && fromEl.value && toEl.value && fromEl.value > toEl.value) {
+        if (changedSide === "from") toEl.value = fromEl.value;
+        else fromEl.value = toEl.value;
+      }
+    }
+
+    function resetOrderDateFilter60Days() {
+      const fromEl = document.getElementById("order-date-from");
+      const toEl = document.getElementById("order-date-to");
+      if (fromEl) fromEl.value = get60DayCutoffDateStr();
+      if (toEl) toEl.value = new Date().toISOString().slice(0, 10);
+      renderOrdersTable();
+    }
+
+    function getFilteredOrdersList() {
+      pruneOrdersOlderThan60Days();
+      const shopFilter = (document.getElementById("order-shop-filter") || {}).value || "ALL";
+      const q = String((document.getElementById("order-search-input") || {}).value || "").trim().toLowerCase();
+      const cutoffStr = get60DayCutoffDateStr();
+      const dateFrom = String((document.getElementById("order-date-from") || {}).value || cutoffStr).trim();
+      const dateTo = String((document.getElementById("order-date-to") || {}).value || new Date().toISOString().slice(0, 10)).trim();
+
+      return (window.state.orders || []).filter(o => {
+        if (!o || o.deletedAt) return false;
+        const effDate = getOrderEffectiveDateStr(o);
+        if (effDate < cutoffStr) return false;
+        if (dateFrom && effDate < dateFrom) return false;
+        if (dateTo && effDate > dateTo) return false;
+        if (shopFilter !== "ALL" && String(o.shopCode || "") !== shopFilter) return false;
+        if (!q) return true;
+        const itemText = (o.items || []).map(i => `${i.sku} ${i.name}`).join(" ");
+        return [o.orderNo, o.shopCode, o.recipientName, o.sourceFileName, effDate, itemText]
+          .some(v => String(v || "").toLowerCase().includes(q));
+      });
+    }
 
     function normalizeKey(val) {
-      return String(val ?? "").trim().toLowerCase().replace(/\s+/g, "");
+      return String(val ?? "").trim().toLowerCase().replace(/[\s_./()-]+/g, "");
     }
 
     function escapeHtml(str) {
@@ -643,28 +876,35 @@
       return String(DEFAULT_APPS_SCRIPT_WEBHOOK_URL || "").trim();
     }
 
+    function normalizeAppsScriptUrl(rawUrl) {
+      let url = String(rawUrl || "").trim();
+      if (!url) return "";
+      if (!/^https?:\/\//i.test(url)) {
+        url = "https://" + url.replace(/^\/+/, "");
+      }
+      return url;
+    }
+
     function loadStateLocal() {
       const defaultState = {
-        orders: [],
         stock: [],
-        taxInvoices: [],
+        orders: [],
         auditLogs: [],
-        movementLogs: [],
+        taxInvoices: [],
         sync: {
           operator: "WMS Operator",
-          webhookUrl: "",
-          lastSyncedAt: ""
+          webhookUrl: ""
         }
       };
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) {
-          window.state = defaultState;
-        } else {
+        if (raw) {
           const parsed = JSON.parse(raw);
           window.state = Object.assign({}, defaultState, parsed, {
             sync: Object.assign({}, defaultState.sync, (parsed && parsed.sync) || {})
           });
+        } else {
+          window.state = defaultState;
         }
       } catch (err) {
         window.state = defaultState;
@@ -673,34 +913,7 @@
       if (resolvedUrl) {
         window.state.sync.webhookUrl = resolvedUrl;
       }
-    }
-
-    function loadStateLocal() {
-      const defaultState = {
-        orders: [],
-        stock: [],
-        taxInvoices: [],
-        auditLogs: [],
-        movementLogs: [],
-        sync: {
-          operator: "WMS Operator",
-          webhookUrl: "",
-          lastSyncedAt: ""
-        }
-      };
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) {
-          window.state = defaultState;
-          return;
-        }
-        const parsed = JSON.parse(raw);
-        window.state = Object.assign({}, defaultState, parsed, {
-          sync: Object.assign({}, defaultState.sync, (parsed && parsed.sync) || {})
-        });
-      } catch (err) {
-        window.state = defaultState;
-      }
+      pruneOrdersOlderThan60Days();
     }
 
     function renderShopFilterOptions() {
@@ -1097,6 +1310,12 @@
       const stockUnits = stock.reduce((sum, s) => sum + Number(s.qty ?? s.online ?? s.ready ?? 0), 0);
       const taxAmount = taxes.reduce((sum, t) => sum + Number(t.grandTotal || 0), 0);
 
+      const pendingCount = orders.filter(o => !o.cloudSynced).length;
+      const pendingBadge = document.getElementById("pending-orders-badge");
+      if (pendingBadge) pendingBadge.textContent = String(pendingCount);
+      const selSheetBadge = document.getElementById("selected-for-sheet-count");
+      if (selSheetBadge) selSheetBadge.textContent = String(selectedOrderNos.size);
+
       const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
       setTxt("kpi-orders-count", orders.length.toLocaleString("th-TH"));
       setTxt("kpi-orders-units", `รวม ${orderUnits.toLocaleString("th-TH")} ชิ้น`);
@@ -1126,34 +1345,286 @@
     function renderOrdersTable() {
       const tbody = document.getElementById("orders-tbody");
       if (!tbody) return;
-      const shopFilter = (document.getElementById("order-shop-filter") || {}).value || "ALL";
-      const q = String((document.getElementById("order-search-input") || {}).value || "").trim().toLowerCase();
-      const filtered = (window.state.orders || []).filter(o => {
-        if (shopFilter !== "ALL" && String(o.shopCode || "") !== shopFilter) return false;
-        if (!q) return true;
-        const itemText = (o.items || []).map(i => `${i.sku} ${i.name}`).join(" ");
-        return [o.orderNo, o.shopCode, o.recipientName, o.sourceFileName, itemText].some(v => String(v || "").toLowerCase().includes(q));
-      });
+      initOrClampOrderDateFilters();
+      const filtered = getFilteredOrdersList();
+      const filteredCountEl = document.getElementById("filtered-orders-count");
+      if (filteredCountEl) filteredCountEl.textContent = String(filtered.length);
+      const selCountEl = document.getElementById("selected-orders-count");
+      if (selCountEl) selCountEl.textContent = String(selectedOrderNos.size);
+      const selSheetEl = document.getElementById("selected-for-sheet-count");
+      if (selSheetEl) selSheetEl.textContent = String(selectedOrderNos.size);
+
       if (!filtered.length) {
-        tbody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-slate-400">ยังไม่มีรายการออเดอร์ — กดปุ่ม <strong>📥 นำเข้าออเดอร์</strong> ด้านบน</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-slate-400">ยังไม่มีรายการออเดอร์ในช่วงวันที่ที่เลือก (ดูย้อนหลังได้สูงสุด 60 วัน)</td></tr>`;
         return;
       }
       tbody.innerHTML = filtered.map(o => {
         const items = o.items || [];
         const units = items.reduce((s, i) => s + Number(i.qty || 0), 0);
         const total = items.reduce((s, i) => s + Number(i.qty || 0) * Number(i.price || 0), 0);
+        const seqDisplay = Number(o.seqNo || 0) > 0 ? `#${Number(o.seqNo)}` : "-";
+        const effDate = getOrderEffectiveDateStr(o);
         return `
           <tr class="hover:bg-slate-50">
-            <td class="py-3 px-3 text-center no-print"><input type="checkbox" ${selectedOrderNos.has(o.orderNo) ? "checked" : ""} onchange="selectedOrderNos[this.checked?'add':'delete']('${escapeHtml(o.orderNo)}'); document.getElementById('selected-orders-count').textContent=selectedOrderNos.size;" /></td>
-            <td class="py-3 px-4 font-mono font-bold text-indigo-700">${escapeHtml(o.orderNo)}</td>
+            <td class="py-3 px-3 text-center no-print"><input type="checkbox" ${selectedOrderNos.has(o.orderNo) ? "checked" : ""} onchange="toggleOrderSelection('${escapeHtml(o.orderNo)}', this.checked)" /></td>
+            <td class="py-3 px-4 font-mono font-bold text-indigo-700"><span class="text-[11px] text-slate-400 mr-1">${escapeHtml(seqDisplay)}</span>${escapeHtml(o.orderNo)}<div class="text-[11px] font-sans font-normal text-slate-400">วันที่ ${escapeHtml(effDate)}</div></td>
             <td class="py-3 px-4"><div class="font-bold">${escapeHtml(o.shopCode || "-")}</div><div class="text-[11px] text-slate-400">${escapeHtml(o.sourceFileName || "")}</div></td>
             <td class="py-3 px-4"><div>${escapeHtml(o.recipientName || "-")}</div><div class="text-[11px] text-slate-400">${escapeHtml(o.courier || "")} ${escapeHtml(o.trackingNo || "")}</div></td>
-            <td class="py-3 px-4 space-y-1">${items.map(it => `<div class="text-[11px]"><span class="font-mono font-bold">${escapeHtml(it.sku)}</span>: ${escapeHtml(it.name)} × <strong>${it.qty}</strong></div>`).join("")}</td>
+            <td class="py-3 px-4 space-y-1">
+              ${items.map((it, idx) => `
+                <div class="flex items-center gap-1.5 text-[11px]">
+                  <span class="font-mono font-bold">${escapeHtml(it.sku)}</span>:
+                  <span class="truncate max-w-[180px]" title="${escapeHtml(it.name)}">${escapeHtml(it.name)}</span>
+                  <span>×</span>
+                  <input type="number" min="1" value="${Number(it.qty || 1)}"
+                    onchange="updateOrderItemQtyInline('${escapeHtml(o.orderNo)}', ${idx}, this.value)"
+                    class="w-16 text-center px-1.5 py-0.5 rounded-lg border border-slate-300 font-bold text-indigo-700 bg-indigo-50/40" />
+                </div>
+              `).join("")}
+            </td>
             <td class="py-3 px-4 text-center font-bold">${units}</td>
             <td class="py-3 px-4 text-right font-mono font-bold">${total.toLocaleString("th-TH", { minimumFractionDigits: 2 })}</td>
-            <td class="py-3 px-4 text-center no-print"><button type="button" onclick="prepareTaxFromOrder('${escapeHtml(o.orderNo)}')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold">ออกใบกำกับ</button></td>
+            <td class="py-3 px-4 text-center no-print">
+              <div class="inline-flex flex-wrap items-center justify-center gap-1">
+                ${o.cloudSynced
+                  ? `<span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 border border-emerald-400 font-extrabold">✓ อัปเดตข้อมูลแล้ว</span>`
+                  : `<button type="button" onclick="syncSingleOrderToCloud('${escapeHtml(o.orderNo)}')" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white border border-rose-700 font-extrabold" title="ยังไม่ได้กดอัปเดตชีต — คลิกเพื่ออัปเดตเฉพาะออเดอร์นี้">● ยังไม่อัปเดตชีต (อัปเดตออเดอร์นี้)</button>`}
+                ${o.stockDeducted
+                  ? `<span class="px-2 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold">✓ ตัดสต็อกแล้ว</span>`
+                  : `<button type="button" onclick="approveOrderStockDeduction('${escapeHtml(o.orderNo)}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">อนุมัติตัดสต็อก</button>`}
+                <button type="button" onclick="openEditOrderModal('${escapeHtml(o.orderNo)}')" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold">แก้ไข</button>
+                <button type="button" onclick="prepareTaxFromOrder('${escapeHtml(o.orderNo)}')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold">ออกใบกำกับ</button>
+                <button type="button" onclick="deleteUnwantedOrder('${escapeHtml(o.orderNo)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold">ลบออก</button>
+              </div>
+            </td>
           </tr>`;
       }).join("");
+    }
+
+    function toggleOrderSelection(orderNo, checked) {
+      const key = String(orderNo || "").trim();
+      if (!key) return;
+      if (checked) selectedOrderNos.add(key);
+      else selectedOrderNos.delete(key);
+      const selCountEl = document.getElementById("selected-orders-count");
+      if (selCountEl) selCountEl.textContent = String(selectedOrderNos.size);
+      const selSheetEl = document.getElementById("selected-for-sheet-count");
+      if (selSheetEl) selSheetEl.textContent = String(selectedOrderNos.size);
+    }
+
+    async function pushOrdersBatchToCloud(batchOrders, fileName, shopCode, options = {}) {
+      const { deletedOrderNos = [], silentSuccess = false, appendSequential = false } = options;
+      const webhookUrl = normalizeAppsScriptUrl(getConfiguredWebhookUrl());
+      if (!webhookUrl) {
+        showToast("บันทึกในแอปแล้ว (ตั้งค่า Web App URL ใน 'ซิงก์ Sheets & Drive' เพื่อส่งเข้าชีต Lazada / Shopee อัตโนมัติ)", "warning");
+        return false;
+      }
+      const lowerShop = String(shopCode || "").toLowerCase();
+      const targetFolderId = lowerShop.includes("lazada")
+        ? LAZADA_ORDERS_FOLDER_ID
+        : (lowerShop.includes("shopee") ? SHOPEE_ORDERS_FOLDER_ID : "");
+      const targetSpreadsheetId = lowerShop.includes("lazada")
+        ? LAZADA_ORDERS_SPREADSHEET_ID
+        : (lowerShop.includes("shopee") ? SHOPEE_ORDERS_SPREADSHEET_ID : "");
+
+      const isChannelTarget = Boolean(targetSpreadsheetId);
+      const payload = {
+        action: "uploadOrdersToSheet",
+        appendSequential: isChannelTarget ? true : Boolean(appendSequential),
+        createDriveFile: true,
+        fileName,
+        shopCode,
+        rootOrdersFolderId: ORDERS_ROOT_FOLDER_ID,
+        targetSpreadsheetId,
+        targetDriveFolderId: targetFolderId,
+        orders: batchOrders,
+        allOrders: isChannelTarget ? [] : (appendSequential ? [] : (window.state.orders || [])),
+        deletedOrderNos,
+        auditLogs: (window.state.auditLogs || []).slice(0, 50)
+      };
+
+      try {
+        let data = null;
+        try {
+          const res = await fetch(webhookUrl, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            redirect: "follow",
+            body: JSON.stringify(payload)
+          });
+          data = await res.json();
+        } catch (postErr) {
+          // ช่องทางสำรองผ่าน GET กรณีเบราว์เซอร์บล็อก POST redirect
+          const sep = webhookUrl.includes("?") ? "&" : "?";
+          const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+          const getUrl = `${webhookUrl}${sep}action=uploadOrdersToSheet&payloadB64=${encodeURIComponent(b64)}&t=${Date.now()}`;
+          const getRes = await fetch(getUrl, { method: "GET", redirect: "follow" });
+          data = await getRes.json();
+        }
+
+        if (data && data.ok) {
+          const syncedNos = new Set((batchOrders || []).map(o => String((o && o.orderNo) || "").trim()).filter(Boolean));
+          if (syncedNos.size > 0) {
+            const nowIso = new Date().toISOString();
+            let runningSeq = (window.state.orders || []).reduce((maxS, item) => Math.max(maxS, Number(item && item.seqNo) || 0), 0);
+            (window.state.orders || []).forEach(o => {
+              if (syncedNos.has(String((o && o.orderNo) || "").trim())) {
+                if (!(Number(o.seqNo) > 0)) {
+                  runningSeq += 1;
+                  o.seqNo = runningSeq;
+                }
+                o.cloudSynced = true;
+                o.cloudSyncedAt = nowIso;
+              }
+            });
+            saveStateLocal();
+            renderOrdersTable();
+            updateDashboardKpis();
+          }
+          if (!silentSuccess) {
+            const channelLabel = lowerShop.includes("lazada")
+              ? "ชีต Lazada"
+              : (lowerShop.includes("shopee") ? "ชีต Shopee" : "Google Sheets");
+            showToast(`อัปเดตออเดอร์ลง ${channelLabel} สำเร็จ`, "success");
+          }
+          return true;
+        } else {
+          const errMsg = (data && data.error) || "อัปเดตออเดอร์ไม่สำเร็จ";
+          if (!silentSuccess) showToast(`อัปเดตออเดอร์ไม่สำเร็จ: ${errMsg}`, "error");
+          return false;
+        }
+      } catch (err) {
+        const errMsg = err && err.message ? err.message : String(err);
+        if (!silentSuccess) showToast(`เชื่อมต่อไม่สำเร็จ: ${errMsg}`, "error");
+        return false;
+      }
+    }
+
+    function findMatchingStockItem(orderItem) {
+      const skuNorm = normalizeKey(orderItem && orderItem.sku);
+      const nameNorm = normalizeKey(orderItem && orderItem.name);
+      return (window.state.stock || []).find(s => {
+        const sSku = normalizeKey(s.sku || s.code);
+        const sBar = normalizeKey(s.barcode);
+        const sName = normalizeKey(s.name);
+        return (skuNorm && (sSku === skuNorm || sBar === skuNorm)) || (nameNorm && sName === nameNorm);
+      });
+    }
+
+    async function approveOrderStockDeduction(orderNo) {
+      const ord = (window.state.orders || []).find(o => String(o.orderNo) === String(orderNo));
+      if (!ord) return;
+      if (ord.stockDeducted) {
+        showToast(`ออเดอร์ ${ord.orderNo} อนุมัติตัดสต็อกไปแล้ว`, "info");
+        return;
+      }
+
+      const items = Array.isArray(ord.items) ? ord.items : [];
+      if (!items.length) {
+        showToast("ไม่พบรายการสินค้าในออเดอร์สำหรับตัดสต็อก", "warning");
+        return;
+      }
+
+      const summaryLines = [];
+      items.forEach(it => {
+        const deductQty = Math.max(0, parseInt(it.qty || 0, 10) || 0);
+        const matched = findMatchingStockItem(it);
+        if (matched) {
+          const beforeQty = Number(matched.qty ?? matched.online ?? matched.ready ?? 0);
+          const afterQty = Math.max(0, beforeQty - deductQty);
+          matched.qty = afterQty;
+          matched.online = afterQty;
+          matched.ready = afterQty;
+          summaryLines.push(`${matched.sku || matched.code || it.sku}: ${beforeQty} → ${afterQty} (-${deductQty})`);
+        } else {
+          summaryLines.push(`${it.sku || it.name}: ไม่พบในคลัง (ข้าม -${deductQty})`);
+        }
+      });
+
+      ord.stockDeducted = true;
+      ord.stockDeductedAt = new Date().toISOString();
+      saveStateLocal();
+      renderStockTable();
+      renderOrdersTable();
+      updateDashboardKpis();
+      addAuditLog("คลังสต็อก", "อนุมัติตัดสต็อกตามออเดอร์", ord.orderNo, summaryLines.join(", "));
+      showToast(`อนุมัติตัดสต็อกออเดอร์ ${ord.orderNo} เรียบร้อย`, "success");
+      await syncSingleStockFileToCloud();
+    }
+
+    function openOrderImportModal() {
+      const modal = document.getElementById("order-import-modal");
+      if (!modal) return;
+      const sel = document.getElementById("import-order-shop-select");
+      const inp = document.getElementById("import-order-shop");
+      const fileInp = document.getElementById("import-order-file");
+      if (fileInp) fileInp.value = "";
+      if (sel && inp) {
+        const currentVal = String(inp.value || "Lazada").trim();
+        const matchingOption = Array.from(sel.options).find(opt => opt.value === currentVal);
+        if (matchingOption) {
+          sel.value = matchingOption.value;
+        } else if (!currentVal) {
+          sel.value = "Lazada";
+          inp.value = "Lazada";
+        } else {
+          sel.value = "CUSTOM";
+        }
+      }
+      modal.classList.replace("hidden", "flex");
+    }
+    function closeOrderImportModal() { document.getElementById("order-import-modal").classList.replace("flex", "hidden"); }
+    function syncImportShopChoice(val) {
+      const inp = document.getElementById("import-order-shop");
+      if (!inp) return;
+      if (val && val !== "CUSTOM") {
+        inp.value = val;
+      } else if (val === "CUSTOM") {
+        inp.value = "";
+        inp.focus();
+      }
+    }
+
+    async function deleteUnwantedOrder(orderNo) {
+      const idx = (window.state.orders || []).findIndex(o => String(o.orderNo) === String(orderNo));
+      if (idx === -1) return;
+      const removed = window.state.orders[idx];
+      window.state.orders.splice(idx, 1);
+      selectedOrderNos.delete(String(orderNo));
+      const selCountEl = document.getElementById("selected-orders-count");
+      if (selCountEl) selCountEl.textContent = String(selectedOrderNos.size);
+
+      saveStateLocal();
+      renderShopFilterOptions();
+      renderOrdersTable();
+      updateDashboardKpis();
+      addAuditLog("ออเดอร์ออนไลน์", "ลบออเดอร์ที่ไม่ต้องการ", orderNo, `${removed.shopCode || "-"} (${(removed.items || []).length} รายการ)`);
+      showToast(`ลบออเดอร์ ${orderNo} ออกจากรายการแล้ว`, "info");
+
+      const webhookUrl = normalizeAppsScriptUrl(getConfiguredWebhookUrl());
+      if (webhookUrl) {
+        try {
+          await fetch(webhookUrl, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            redirect: "follow",
+            body: JSON.stringify({
+              action: "uploadOrdersToSheet",
+              appendSequential: true,
+              createDriveFile: false,
+              fileName: removed.sourceFileName || buildDailyOrderFileName(removed.shopCode || "Lazada", orderNo),
+              shopCode: removed.shopCode || "Lazada",
+              rootOrdersFolderId: ORDERS_ROOT_FOLDER_ID,
+              orders: [],
+              allOrders: [],
+              deletedOrderNos: [String(orderNo)],
+              auditLogs: (window.state.auditLogs || []).slice(0, 50)
+            })
+          });
+        } catch (err) {
+          // Keep local removal even if network fails
+        }
+      }
     }
 
     function renderAuditTable() {
@@ -1161,7 +1632,7 @@
       if (!tbody) return;
       const logs = window.state.auditLogs || [];
       if (!logs.length) {
-        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400">ยังไม่มีประวัติการกระทำ</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400">ยังไม่มีบันทึกการกระทำ</td></tr>`;
         return;
       }
       tbody.innerHTML = logs.slice(0, 200).map(l => `
@@ -1175,48 +1646,424 @@
         </tr>`).join("");
     }
 
-    function openOrderImportModal() { document.getElementById("order-import-modal").classList.replace("hidden", "flex"); }
-    function closeOrderImportModal() { document.getElementById("order-import-modal").classList.replace("flex", "hidden"); }
-    function openStockImportModal() { document.getElementById("stock-import-modal").classList.replace("hidden", "flex"); }
-    function closeStockImportModal() { document.getElementById("stock-import-modal").classList.replace("flex", "hidden"); }
-    function openAddSkuModal() { document.getElementById("add-sku-modal").classList.replace("hidden", "flex"); }
-    function closeAddSkuModal() { document.getElementById("add-sku-modal").classList.replace("flex", "hidden"); }
-    function openSyncModal() {
-      document.getElementById("sync-operator").value = (window.state.sync && window.state.sync.operator) || "WMS Operator";
-      document.getElementById("sync-webhook-url").value = getConfiguredWebhookUrl();
-      document.getElementById("sync-modal").classList.replace("hidden", "flex");
+    function syncManualShopInput(selectedVal) {
+      const customEl = document.getElementById("mo-shop-custom");
+      if (customEl && selectedVal) {
+        customEl.placeholder = `ค่าเริ่มต้น: ${selectedVal} (เว้นว่างได้)`;
+      }
     }
-    function closeSyncModal() { document.getElementById("sync-modal").classList.replace("flex", "hidden"); }
+
+    function populateStockSkuDatalist() {
+      const dl = document.getElementById("stock-sku-datalist");
+      if (!dl) return;
+      dl.innerHTML = (window.state.stock || []).map(s => {
+        const sku = String(s.sku || s.code || "");
+        const name = String(s.name || "");
+        return `<option value="${escapeHtml(sku)}">${escapeHtml(name)} (คงเหลือ ${Number(s.qty ?? s.online ?? 0)})</option>`;
+      }).join("");
+    }
+
+    function openManualOrderModal() {
+      const modal = document.getElementById("manual-order-modal");
+      if (!modal) return;
+      populateStockSkuDatalist();
+      const today = new Date().toISOString().slice(0, 10);
+      const dateEl = document.getElementById("mo-order-date");
+      const orderNoEl = document.getElementById("mo-order-no");
+      const shopSelectEl = document.getElementById("mo-shop-code");
+      const shopCustomEl = document.getElementById("mo-shop-custom");
+      const recipientEl = document.getElementById("mo-recipient");
+      const phoneEl = document.getElementById("mo-phone");
+      const taxIdEl = document.getElementById("mo-tax-id");
+      const courierEl = document.getElementById("mo-courier");
+      const trackingEl = document.getElementById("mo-tracking");
+      const noteEl = document.getElementById("mo-note");
+      const addressEl = document.getElementById("mo-address");
+      const container = document.getElementById("mo-items-container");
+
+      if (dateEl) dateEl.value = today;
+      if (orderNoEl) orderNoEl.value = `ORD-${today.replace(/-/g, "")}-${Math.floor(100 + Math.random() * 900)}`;
+      if (shopSelectEl) syncManualShopInput(shopSelectEl.value);
+      if (shopCustomEl) shopCustomEl.value = "";
+      if (recipientEl) recipientEl.value = "";
+      if (phoneEl) phoneEl.value = "";
+      if (taxIdEl) taxIdEl.value = "";
+      if (courierEl) courierEl.value = "";
+      if (trackingEl) trackingEl.value = "";
+      if (noteEl) noteEl.value = "";
+      if (addressEl) addressEl.value = "";
+      if (container) {
+        container.innerHTML = "";
+        addManualOrderItemRow();
+      }
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      if (orderNoEl) orderNoEl.focus();
+    }
+
+    function closeManualOrderModal() {
+      const modal = document.getElementById("manual-order-modal");
+      if (!modal) return;
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function addManualOrderItemRow(prefill = {}) {
+      const container = document.getElementById("mo-items-container");
+      if (!container) return;
+      const row = document.createElement("div");
+      row.className = "grid grid-cols-12 gap-2 items-center bg-slate-50 p-2 rounded-xl border border-slate-200";
+      row.innerHTML = `
+        <div class="col-span-3">
+          <input type="text" list="stock-sku-datalist" placeholder="SKU / บาร์โค้ด" value="${escapeHtml(prefill.sku || "")}"
+            onchange="autofillManualOrderItemRow(this)"
+            class="mo-item-sku w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono font-bold bg-white" required />
+        </div>
+        <div class="col-span-4">
+          <input type="text" placeholder="ชื่อสินค้า" value="${escapeHtml(prefill.name || "")}"
+            class="mo-item-name w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" required />
+        </div>
+        <div class="col-span-2">
+          <input type="number" min="1" placeholder="จำนวน" value="${Number(prefill.qty || 1)}"
+            class="mo-item-qty w-full px-2 py-1.5 rounded-lg border border-slate-300 text-center font-bold bg-white" required />
+        </div>
+        <div class="col-span-2">
+          <input type="number" step="0.01" min="0" placeholder="ราคา" value="${Number(prefill.price || 0)}"
+            class="mo-item-price w-full px-2 py-1.5 rounded-lg border border-slate-300 text-right bg-white" />
+        </div>
+        <div class="col-span-1 text-center">
+          <button type="button" onclick="this.parentElement.parentElement.remove()" class="text-rose-500 hover:text-rose-700 font-extrabold">✕</button>
+        </div>
+      `;
+      container.appendChild(row);
+    }
+
+    function autofillManualOrderItemRow(skuInput) {
+      const val = String(skuInput.value || "").trim().toLowerCase();
+      if (!val) return;
+      const found = (window.state.stock || []).find(s =>
+        String(s.sku || "").trim().toLowerCase() === val ||
+        String(s.barcode || "").trim().toLowerCase() === val ||
+        String(s.code || "").trim().toLowerCase() === val
+      );
+      if (!found) return;
+      const row = skuInput.closest(".grid");
+      if (!row) return;
+      const nameEl = row.querySelector(".mo-item-name");
+      const priceEl = row.querySelector(".mo-item-price");
+      if (nameEl && !nameEl.value.trim()) nameEl.value = found.name || "";
+      if (priceEl && (!Number(priceEl.value) || Number(priceEl.value) === 0)) priceEl.value = Number(found.price || 0);
+    }
+
+    function buildDailyOrderFileName(shopCode, rawSuffix = "Orders") {
+      const now = new Date();
+      const pad = n => String(n).padStart(2, "0");
+      const stamp = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+      const cleanShop = String(shopCode || "Shop").replace(/[\\/:*?"<>|]/g, "_").trim();
+      const cleanSuffix = String(rawSuffix || "Orders").replace(/[\\/:*?"<>|]/g, "_").replace(/\.(xlsx|xls|csv)$/i, "").trim();
+      return `${stamp}_${cleanShop}_${cleanSuffix}.csv`;
+    }
+
+    async function saveManualOrder(event) {
+      if (event && typeof event.preventDefault === "function") {
+        event.preventDefault();
+      }
+      const shopSelectVal = String((document.getElementById("mo-shop-code") || {}).value || "").trim();
+      const shopCustomVal = String((document.getElementById("mo-shop-custom") || {}).value || "").trim();
+      const shopCode = shopCustomVal || shopSelectVal || "General Shop";
+      const orderNo = String((document.getElementById("mo-order-no") || {}).value || "").trim();
+      const orderDate = String((document.getElementById("mo-order-date") || {}).value || "").trim() || new Date().toISOString().slice(0, 10);
+      const recipientName = String((document.getElementById("mo-recipient") || {}).value || "").trim() || "-";
+      const phone = String((document.getElementById("mo-phone") || {}).value || "").trim();
+      const taxId = String((document.getElementById("mo-tax-id") || {}).value || "").trim();
+      const courier = String((document.getElementById("mo-courier") || {}).value || "").trim() || "-";
+      const trackingNo = String((document.getElementById("mo-tracking") || {}).value || "").trim();
+      const note = String((document.getElementById("mo-note") || {}).value || "").trim();
+      const address = String((document.getElementById("mo-address") || {}).value || "").trim();
+
+      const itemRows = Array.from(document.querySelectorAll("#mo-items-container > div"));
+      const items = itemRows.map((r, idx) => {
+        const skuVal = String((r.querySelector(".mo-item-sku") || {}).value || "").trim();
+        const nameVal = String((r.querySelector(".mo-item-name") || {}).value || "").trim();
+        const qtyVal = Math.max(1, parseInt((r.querySelector(".mo-item-qty") || {}).value || 1, 10) || 1);
+        const priceVal = Number((r.querySelector(".mo-item-price") || {}).value || 0) || 0;
+        const resolvedSku = skuVal || `SKU-${idx + 1}`;
+        const resolvedName = nameVal || resolvedSku;
+        return {
+          sku: resolvedSku,
+          name: resolvedName,
+          qty: qtyVal,
+          price: priceVal
+        };
+      }).filter(it => it.sku || it.name);
+
+      if (!orderNo || !items.length) {
+        showToast("กรุณากรอกเลขที่ออเดอร์และรายการสินค้าอย่างน้อย 1 รายการ", "warning");
+        return;
+      }
+
+      const sourceFileName = buildDailyOrderFileName(shopCode, `Manual_${orderNo}`);
+      const newOrder = {
+        orderNo,
+        orderDate,
+        shopCode,
+        sourceFileName,
+        recipientName,
+        phone,
+        taxId,
+        address,
+        courier,
+        trackingNo,
+        note,
+        items,
+        cloudSynced: false
+      };
+
+      window.state = window.state || {};
+      window.state.orders = Array.isArray(window.state.orders) ? window.state.orders : [];
+      const existingIdx = window.state.orders.findIndex(o => String(o.orderNo) === orderNo);
+      if (existingIdx >= 0) {
+        window.state.orders[existingIdx] = Object.assign({}, window.state.orders[existingIdx], newOrder, {
+          deletedAt: null
+        });
+      } else {
+        window.state.orders.push(Object.assign({}, newOrder, {
+          createdAt: new Date().toISOString(),
+          deletedAt: null
+        }));
+      }
+
+      switchTab("orders", { skipAutoPull: true });
+      const shopFilterEl = document.getElementById("order-shop-filter");
+      const searchInputEl = document.getElementById("order-search-input");
+      if (shopFilterEl) shopFilterEl.value = "ALL";
+      if (searchInputEl) searchInputEl.value = "";
+
+      saveStateLocal();
+      renderShopFilterOptions();
+      renderOrdersTable();
+      updateDashboardKpis();
+      addAuditLog("ออเดอร์ออนไลน์", "คีย์ออเดอร์แมนนวล", orderNo, `${shopCode} (${items.length} รายการ) — เก็บย้อนหลัง 60 วันจนกว่าจะกดลบออก`);
+      closeManualOrderModal();
+      showToast(`บันทึกออเดอร์ ${orderNo} เข้าระบบแล้ว (สถานะสีแดง: รอกดอัปเดตชีต)`, "info");
+      pushOrdersBatchToCloud([newOrder], sourceFileName, shopCode, {
+        appendSequential: true,
+        createDriveFile: false,
+        backupChannelOnly: true,
+        silentSuccess: true
+      });
+    }
+
+    function updateOrderItemQtyInline(orderNo, itemIndex, newQtyRaw) {
+      const qty = Math.max(1, parseInt(newQtyRaw, 10) || 1);
+      const ord = (window.state.orders || []).find(o => String(o.orderNo) === String(orderNo));
+      if (!ord || !Array.isArray(ord.items) || !ord.items[itemIndex]) return;
+      const beforeQty = Number(ord.items[itemIndex].qty || 1);
+      ord.items[itemIndex].qty = qty;
+      ord.cloudSynced = false;
+      saveStateLocal();
+      renderOrdersTable();
+      updateDashboardKpis();
+      addAuditLog("ออเดอร์ออนไลน์", "แก้ไขจำนวนสินค้า", ord.orderNo, `${ord.items[itemIndex].sku}: ${beforeQty} → ${qty}`);
+    }
+
+    function openEditOrderModal(orderNo) {
+      const ord = (window.state.orders || []).find(o => String(o.orderNo) === String(orderNo));
+      if (!ord) return;
+      populateStockSkuDatalist();
+      document.getElementById("eo-original-order-no").value = ord.orderNo || "";
+      document.getElementById("eo-order-no").value = ord.orderNo || "";
+      document.getElementById("eo-shop-code").value = ord.shopCode || "";
+      document.getElementById("eo-recipient").value = ord.recipientName || "";
+      const container = document.getElementById("eo-items-container");
+      container.innerHTML = "";
+      const items = Array.isArray(ord.items) && ord.items.length ? ord.items : [{}];
+      items.forEach(it => addEditOrderItemRow(it));
+      const modal = document.getElementById("edit-order-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeEditOrderModal() {
+      const modal = document.getElementById("edit-order-modal");
+      if (!modal) return;
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function addEditOrderItemRow(prefill = {}) {
+      const container = document.getElementById("eo-items-container");
+      if (!container) return;
+      const row = document.createElement("div");
+      row.className = "grid grid-cols-12 gap-2 items-center bg-slate-50 p-2 rounded-xl border border-slate-200 text-xs";
+      row.innerHTML = `
+        <div class="col-span-3">
+          <input type="text" list="stock-sku-datalist" placeholder="SKU" value="${escapeHtml(prefill.sku || "")}"
+            class="eo-item-sku w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-mono font-bold bg-white" required />
+        </div>
+        <div class="col-span-4">
+          <input type="text" placeholder="ชื่อสินค้า" value="${escapeHtml(prefill.name || "")}"
+            class="eo-item-name w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" required />
+        </div>
+        <div class="col-span-2">
+          <input type="number" min="1" placeholder="จำนวน" value="${Number(prefill.qty || 1)}"
+            class="eo-item-qty w-full px-2 py-1.5 rounded-lg border border-slate-300 text-center font-bold bg-white" required />
+        </div>
+        <div class="col-span-2">
+          <input type="number" step="0.01" min="0" placeholder="ราคา" value="${Number(prefill.price || 0)}"
+            class="eo-item-price w-full px-2 py-1.5 rounded-lg border border-slate-300 text-right bg-white" />
+        </div>
+        <div class="col-span-1 text-center">
+          <button type="button" onclick="this.parentElement.parentElement.remove()" class="text-rose-500 hover:text-rose-700 font-extrabold">✕</button>
+        </div>
+      `;
+      container.appendChild(row);
+    }
+
+    async function saveEditedOrderModal(event) {
+      event.preventDefault();
+      const origNo = String(document.getElementById("eo-original-order-no").value || "").trim();
+      const newOrderNo = String(document.getElementById("eo-order-no").value || "").trim();
+      const shopCode = String(document.getElementById("eo-shop-code").value || "").trim() || "General Shop";
+      const recipientName = String(document.getElementById("eo-recipient").value || "").trim() || "-";
+      const itemRows = Array.from(document.querySelectorAll("#eo-items-container > div"));
+      const items = itemRows.map((r, idx) => ({
+        sku: String((r.querySelector(".eo-item-sku") || {}).value || "").trim() || `SKU-${idx + 1}`,
+        name: String((r.querySelector(".eo-item-name") || {}).value || "").trim() || "สินค้า",
+        qty: Math.max(1, parseInt((r.querySelector(".eo-item-qty") || {}).value || 1, 10) || 1),
+        price: Number((r.querySelector(".eo-item-price") || {}).value || 0) || 0
+      })).filter(it => it.sku || it.name);
+
+      if (!newOrderNo || !items.length) {
+        showToast("กรุณากรอกเลขที่ออเดอร์และรายการสินค้าให้ครบถ้วน", "warning");
+        return;
+      }
+
+      const idx = (window.state.orders || []).findIndex(o => String(o.orderNo) === origNo);
+      const prevOrder = idx >= 0 ? window.state.orders[idx] : {};
+      const fileName = prevOrder.sourceFileName || buildDailyOrderFileName(shopCode, newOrderNo);
+      const updatedOrder = Object.assign({}, prevOrder, {
+        orderNo: newOrderNo,
+        shopCode,
+        recipientName,
+        sourceFileName: fileName,
+        items,
+        cloudSynced: false
+      });
+
+      if (idx >= 0) {
+        window.state.orders[idx] = updatedOrder;
+      } else {
+        window.state.orders.push(updatedOrder);
+      }
+
+      saveStateLocal();
+      renderShopFilterOptions();
+      renderOrdersTable();
+      updateDashboardKpis();
+      addAuditLog("ออเดอร์ออนไลน์", "แก้ไขข้อมูลออเดอร์", newOrderNo, `${shopCode} (${items.length} รายการ) — รอกดอัปเดตข้อมูล`);
+      closeEditOrderModal();
+      showToast(`อัปเดตข้อมูลออเดอร์ ${newOrderNo} ในตารางแล้ว — กดปุ่ม "อัปเดตข้อมูล (รวบยอดทั้งหมด)" เพื่อส่งขึ้นชีต`, "info");
+    }
+
+    function openStockImportModal() {
+      const modal = document.getElementById("stock-import-modal");
+      if (!modal) return;
+      pendingStockImportItems = [];
+      const fileInput = document.getElementById("import-stock-file");
+      const preview = document.getElementById("stock-import-preview");
+      const btn = document.getElementById("confirm-stock-import-btn");
+      if (fileInput) fileInput.value = "";
+      if (preview) preview.textContent = "";
+      if (btn) btn.disabled = true;
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeStockImportModal() {
+      const modal = document.getElementById("stock-import-modal");
+      if (!modal) return;
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function openAddSkuModal() {
+      const modal = document.getElementById("add-sku-modal");
+      if (!modal) return;
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeAddSkuModal() {
+      const modal = document.getElementById("add-sku-modal");
+      if (!modal) return;
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function openSyncModal() {
+      const modal = document.getElementById("sync-modal");
+      if (!modal) return;
+      const opEl = document.getElementById("sync-operator");
+      const urlEl = document.getElementById("sync-webhook-url");
+      if (opEl) opEl.value = (window.state && window.state.sync && window.state.sync.operator) || "WMS Operator";
+      if (urlEl) urlEl.value = getConfiguredWebhookUrl();
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeSyncModal() {
+      const modal = document.getElementById("sync-modal");
+      if (!modal) return;
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
 
     function saveSyncConfig() {
-      window.state.sync = window.state.sync || {};
-      window.state.sync.operator = document.getElementById("sync-operator").value.trim() || "WMS Operator";
-      const cleanUrl = document.getElementById("sync-webhook-url").value.trim();
-      window.state.sync.webhookUrl = cleanUrl;
-      try {
-        if (cleanUrl) localStorage.setItem(WEBHOOK_PERSIST_KEY, cleanUrl);
-      } catch (e) {}
+      const opEl = document.getElementById("sync-operator");
+      const urlEl = document.getElementById("sync-webhook-url");
+      const operator = String((opEl && opEl.value) || "WMS Operator").trim() || "WMS Operator";
+      const webhookUrl = normalizeAppsScriptUrl((urlEl && urlEl.value) || "");
+      window.state = window.state || {};
+      window.state.sync = Object.assign({}, window.state.sync || {}, {
+        operator,
+        webhookUrl
+      });
       saveStateLocal();
+      const statusBox = document.getElementById("sync-status-box");
+      if (statusBox) {
+        statusBox.textContent = webhookUrl
+          ? `บันทึกการตั้งค่าแล้ว: ${webhookUrl}`
+          : "บันทึกชื่อผู้ใช้งานแล้ว (ยังไม่ได้กรอก Web App URL)";
+      }
+      showToast("บันทึกการตั้งค่าซิงก์เรียบร้อยแล้ว", "success");
       closeSyncModal();
-      showToast("บันทึกการตั้งค่า Web App URL เรียบร้อย", "success");
-      pullLinkedStockSheet({ forceTab: false, silent: false });
     }
 
     async function testCloudConnection() {
-      const url = document.getElementById("sync-webhook-url").value.trim();
-      const box = document.getElementById("sync-status-box");
-      if (!url) {
-        box.textContent = "กรุณากรอก Google Apps Script Web App URL (/exec) ก่อน";
+      const urlEl = document.getElementById("sync-webhook-url");
+      const webhookUrl = normalizeAppsScriptUrl((urlEl && urlEl.value) || getConfiguredWebhookUrl());
+      const statusBox = document.getElementById("sync-status-box");
+      if (!webhookUrl) {
+        if (statusBox) statusBox.textContent = "กรุณากรอก Google Apps Script Web App URL (/exec) ก่อน";
+        showToast("กรุณากรอก Web App URL ก่อนทดสอบ", "warning");
         return;
       }
-      box.textContent = "กำลังทดสอบเชื่อมต่อ...";
+      if (statusBox) statusBox.textContent = "กำลังทดสอบการเชื่อมต่อ...";
       try {
-        const sep = url.includes("?") ? "&" : "?";
-        const res = await fetch(`${url}${sep}action=ping&t=${Date.now()}`);
+        const sep = webhookUrl.includes("?") ? "&" : "?";
+        const res = await fetch(`${webhookUrl}${sep}action=ping&t=${Date.now()}`, { method: "GET", redirect: "follow" });
         const data = await res.json();
-        box.textContent = data && data.ok ? `เชื่อมต่อสำเร็จ: ${data.message}` : `เชื่อมต่อไม่สำเร็จ: ${(data && data.error) || "Unknown"}`;
+        if (data && data.ok) {
+          if (statusBox) statusBox.textContent = `เชื่อมต่อสำเร็จ (${data.message || "OK"})`;
+          showToast("เชื่อมต่อ Google Apps Script สำเร็จ", "success");
+        } else {
+          if (statusBox) statusBox.textContent = `การเชื่อมต่อตอบกลับผิดพลาด: ${(data && data.error) || "Unknown error"}`;
+          showToast("การเชื่อมต่อมีปัญหา", "error");
+        }
       } catch (err) {
-        box.textContent = `เกิดข้อผิดพลาด: ${err.message}`;
+        if (statusBox) statusBox.textContent = `เชื่อมต่อไม่สำเร็จ: ${err.message}`;
+        showToast(`เชื่อมต่อไม่สำเร็จ: ${err.message}`, "error");
       }
     }
 
@@ -1224,370 +2071,707 @@
       await pullLinkedStockSheet({ forceTab: false, silent: false });
     }
 
-    async function handleOrderFileImport(event) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
-      const shopName = document.getElementById("import-order-shop").value.trim() || "General Shop";
-      const { rows } = await parseSpreadsheetRows(file);
-      const byOrder = new Map();
-      rows.forEach((r, idx) => {
-        const orderNo = String(r.orderNo || r["Order ID"] || r["เลขที่คำสั่งซื้อ"] || `ORD-${Date.now()}-${idx + 1}`).trim();
-        const sku = String(r.sku || r.SKU || r["รหัสสินค้า"] || "ITEM").trim();
-        const name = String(r.name || r.itemName || r["ชื่อสินค้า"] || sku).trim();
-        const qty = Math.max(1, parseInt(r.qty || r["จำนวน"] || 1, 10) || 1);
-        const price = Number(r.price || r["ราคา"] || 0) || 0;
-        if (!byOrder.has(orderNo)) {
-          byOrder.set(orderNo, {
-            orderNo,
-            orderDate: new Date().toISOString().slice(0, 10),
-            shopCode: shopName,
-            sourceFileName: `${new Date().toISOString().slice(0, 10).replace(/-/g, "")}_${shopName}_${file.name}`,
-            recipientName: String(r.recipientName || r["ชื่อผู้รับ"] || "-").trim(),
-            courier: String(r.courier || r["ขนส่ง"] || "-").trim(),
-            trackingNo: String(r.trackingNo || r["เลขพัสดุ"] || "").trim(),
-            items: []
-          });
+    async function syncSingleStockFileToCloud() {
+      const webhookUrl = normalizeAppsScriptUrl(getConfiguredWebhookUrl());
+      if (!webhookUrl) {
+        showToast("บันทึกสต็อกในแอปแล้ว (ตั้งค่า Web App URL เพื่อส่งกลับชีตสต็อก)", "warning");
+        return false;
+      }
+      try {
+        const payload = {
+          action: "updateStockQtyOnly",
+          stockSpreadsheetId: LINKED_STOCK_SPREADSHEET_ID,
+          stock: window.state.stock || [],
+          auditLogs: (window.state.auditLogs || []).slice(0, 50)
+        };
+        const res = await fetch(webhookUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          redirect: "follow",
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (data && data.ok) {
+          showToast(`อัปเดตจำนวนลงชีตสต็อกสำเร็จ (${data.updatedRows || 0} แถว)`, "success");
+          return true;
         }
-        byOrder.get(orderNo).items.push({ sku, name, qty, price });
-      });
-      const imported = Array.from(byOrder.values());
-      window.state.orders = [...imported, ...(window.state.orders || [])];
-      saveStateLocal();
-      renderShopFilterOptions();
-      renderOrdersTable();
-      updateDashboardKpis();
-      addAuditLog("ออเดอร์", "นำเข้าไฟล์ออเดอร์", file.name, `นำเข้า ${imported.length} ออเดอร์ (${shopName})`);
-      closeOrderImportModal();
-      showToast(`นำเข้าออเดอร์สำเร็จ ${imported.length} รายการ`, "success");
+        showToast(`อัปเดตชีตสต็อกไม่สำเร็จ: ${(data && data.error) || "Unknown error"}`, "error");
+        return false;
+      } catch (err) {
+        showToast(`เชื่อมต่อชีตสต็อกไม่สำเร็จ: ${err.message}`, "error");
+        return false;
+      }
     }
 
     async function handleStockFileImport(event) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
-      const { rows } = await parseSpreadsheetRows(file);
-      pendingStockImportItems = normalizeStockRowObjects(rows);
+      const file = event && event.target && event.target.files ? event.target.files[0] : null;
       const preview = document.getElementById("stock-import-preview");
       const btn = document.getElementById("confirm-stock-import-btn");
-      if (pendingStockImportItems.length > 0) {
-        preview.textContent = `พบรายการสินค้าที่ถูกต้อง ${pendingStockImportItems.length} รายการ พร้อมอัปเดตลงคลังสต็อก`;
-        btn.disabled = false;
-      } else {
-        preview.textContent = "ไม่พบรายการสินค้าที่ตรงตามเทมเพลต";
-        btn.disabled = true;
+      if (!file) {
+        pendingStockImportItems = [];
+        if (btn) btn.disabled = true;
+        return;
+      }
+      try {
+        const parsed = await parseSpreadsheetRows(file);
+        pendingStockImportItems = normalizeStockRowObjects(parsed.rows || []);
+        if (preview) {
+          preview.textContent = `พบรายการสินค้าพร้อมอัปเดต ${pendingStockImportItems.length} รายการจากไฟล์ "${file.name}"`;
+        }
+        if (btn) btn.disabled = pendingStockImportItems.length === 0;
+      } catch (err) {
+        pendingStockImportItems = [];
+        if (btn) btn.disabled = true;
+        if (preview) preview.textContent = `อ่านไฟล์ไม่สำเร็จ: ${err.message}`;
+        showToast(`อ่านไฟล์สต็อกไม่สำเร็จ: ${err.message}`, "error");
       }
     }
 
     async function confirmApplyStockImport() {
       if (!pendingStockImportItems.length) return;
-      const map = new Map((window.state.stock || []).map(s => [String(s.barcode || s.sku || s.code).toLowerCase(), s]));
-      pendingStockImportItems.forEach(item => {
-        const key = String(item.barcode || item.sku || item.code).toLowerCase();
-        map.set(key, item);
+      const currentMap = new Map();
+      (window.state.stock || []).forEach(s => {
+        const key = normalizeKey(s.barcode || s.sku || s.code || s.name);
+        if (key) currentMap.set(key, s);
       });
-      window.state.stock = Array.from(map.values());
+      pendingStockImportItems.forEach(item => {
+        const key = normalizeKey(item.barcode || item.sku || item.code || item.name);
+        if (key) currentMap.set(key, item);
+      });
+      window.state.stock = Array.from(currentMap.values());
       saveStateLocal();
       renderBrandFilterOptions();
       renderStockTable();
       updateDashboardKpis();
       addAuditLog("คลังสต็อก", "นำเข้าไฟล์สต็อก", LINKED_STOCK_SPREADSHEET_ID, `อัปเดต ${pendingStockImportItems.length} รายการ`);
       closeStockImportModal();
-      showToast(`อัปเดตสต็อก ${pendingStockImportItems.length} รายการเรียบร้อย`, "success");
       await syncSingleStockFileToCloud();
     }
 
     async function saveNewSkuItem(event) {
-      event.preventDefault();
-      const sku = document.getElementById("new-sku-code").value.trim();
-      const name = document.getElementById("new-sku-name").value.trim();
-      const brand = document.getElementById("new-sku-brand").value.trim();
-      const price = Number(document.getElementById("new-sku-price").value) || 0;
-      const qty = Math.max(0, parseInt(document.getElementById("new-sku-qty").value, 10) || 0);
+      if (event && typeof event.preventDefault === "function") event.preventDefault();
+      const sku = String((document.getElementById("new-sku-code") || {}).value || "").trim();
+      const name = String((document.getElementById("new-sku-name") || {}).value || "").trim();
+      const brand = String((document.getElementById("new-sku-brand") || {}).value || "").trim();
+      const price = Number((document.getElementById("new-sku-price") || {}).value || 0) || 0;
+      const qty = Math.max(0, parseInt((document.getElementById("new-sku-qty") || {}).value || 0, 10) || 0);
       if (!sku || !name) return;
-      const map = new Map((window.state.stock || []).map(s => [String(s.sku || s.code).toLowerCase(), s]));
-      map.set(sku.toLowerCase(), { code: sku, sku, barcode: sku, name, brand, price, qty, ready: qty, online: qty });
-      window.state.stock = Array.from(map.values());
+
+      const newItem = {
+        code: sku,
+        sku,
+        barcode: sku,
+        name,
+        brand,
+        price,
+        qty,
+        ready: qty,
+        online: qty
+      };
+      window.state.stock = window.state.stock || [];
+      const idx = window.state.stock.findIndex(s => normalizeKey(s.sku || s.code) === normalizeKey(sku));
+      if (idx >= 0) window.state.stock[idx] = newItem;
+      else window.state.stock.push(newItem);
+
       saveStateLocal();
       renderBrandFilterOptions();
       renderStockTable();
       updateDashboardKpis();
       addAuditLog("คลังสต็อก", "เพิ่ม SKU ใหม่", sku, `${name} (${qty} ชิ้น)`);
       closeAddSkuModal();
-      showToast(`เพิ่ม/อัปเดตสินค้า ${sku} เรียบร้อย`, "success");
       await syncSingleStockFileToCloud();
     }
 
-    async function syncSingleStockFileToCloud() {
-      const webhookUrl = getConfiguredWebhookUrl();
-      if (!webhookUrl) {
-        openSyncModal();
-        const box = document.getElementById("sync-status-box");
-        if (box) {
-          box.innerHTML = `<div class="space-y-1 text-amber-800">
-            <div class="font-extrabold">⚠️ ต้องใส่ Google Apps Script Web App URL (/exec) ก่อนเขียนกลับลงชีตสต็อก</div>
-            <div>Google Sheets ไม่อนุญาตให้หน้าเว็บเขียนข้อมูลทับไฟล์โดยตรงหากไม่ผ่าน Apps Script Web App URL ของคุณ — กรุณาวางลิงก์ <code>https://script.google.com/macros/s/.../exec</code> ด้านบน แล้วกด <strong>บันทึกการตั้งค่า</strong> จากนั้นกดปุ่ม <strong>อัปเดตเฉพาะจำนวนลงชีตสต็อก</strong> อีกครั้ง</div>
-          </div>`;
+    async function handleOrderFileImport(event) {
+      const file = event && event.target && event.target.files ? event.target.files[0] : null;
+      if (!file) return;
+      const shopInput = document.getElementById("import-order-shop");
+      const shopName = String((shopInput && shopInput.value) || "Lazada").trim() || "Lazada";
+      try {
+        const parsed = await parseSpreadsheetRows(file);
+        const groupedMap = new Map();
+        (parsed.rows || []).forEach((r, idx) => {
+          const keys = Object.keys(r || {});
+          const pick = (patterns, fallbackIdx) => {
+            for (const k of keys) {
+              const norm = normalizeKey(k);
+              if (patterns.some(p => norm === p || norm.includes(p))) {
+                const v = r[k];
+                if (v !== undefined && v !== null && String(v).trim() !== "") return v;
+              }
+            }
+            return fallbackIdx !== undefined ? r[keys[fallbackIdx]] : "";
+          };
+          const orderNo = String(pick(["orderno", "orderid", "เลขที่คำสั่งซื้อ", "เลขที่ออเดอร์"], 0) || `IMP-${Date.now()}-${idx + 1}`).trim();
+          const sku = String(pick(["sku", "itemcode", "รหัสสินค้า", "รหัสsku"], 1) || `SKU-${idx + 1}`).trim();
+          const name = String(pick(["name", "itemname", "productname", "ชื่อสินค้า", "รายการสินค้า"], 2) || sku).trim();
+          const qty = Math.max(1, parseInt(String(pick(["qty", "quantity", "จำนวน"], 3) || 1).replace(/[^0-9-]+/g, ""), 10) || 1);
+          const price = Number(String(pick(["price", "unitprice", "ราคา"], 4) || 0).replace(/[^0-9.-]+/g, "")) || 0;
+          const recipientName = String(pick(["recipientname", "buyername", "customername", "ชื่อผู้รับ", "ผู้รับ"], 5) || "-").trim();
+          const courier = String(pick(["courier", "shipping", "ขนส่ง"], 6) || "-").trim();
+          const trackingNo = String(pick(["trackingno", "tracking", "เลขพัสดุ"], 7) || "").trim();
+
+          if (!groupedMap.has(orderNo)) {
+            groupedMap.set(orderNo, {
+              orderNo,
+              orderDate: new Date().toISOString().slice(0, 10),
+              shopCode: shopName,
+              sourceFileName: file.name,
+              recipientName,
+              courier,
+              trackingNo,
+              items: [],
+              cloudSynced: false
+            });
+          }
+          groupedMap.get(orderNo).items.push({ sku, name, qty, price });
+        });
+
+        const incomingList = Array.from(groupedMap.values());
+        if (!incomingList.length) {
+          showToast("ไม่พบข้อมูลออเดอร์ในไฟล์ที่นำเข้า", "warning");
+          return;
         }
-        showToast("กรุณาวางลิงก์ Web App URL (/exec) ของ Apps Script แล้วกดบันทึกการตั้งค่า", "warning");
-        return;
+
+        const existingMap = new Map();
+        (window.state.orders || []).forEach(o => {
+          if (o && o.orderNo) existingMap.set(String(o.orderNo).trim(), o);
+        });
+        let runningSeq = (window.state.orders || []).reduce((m, o) => Math.max(m, Number(o && o.seqNo) || 0), 0);
+        incomingList.forEach(inc => {
+          const key = String(inc.orderNo || "").trim();
+          if (!key) return;
+          const prev = existingMap.get(key);
+          if (prev) {
+            existingMap.set(key, Object.assign({}, prev, inc, {
+              seqNo: Number(prev.seqNo) > 0 ? Number(prev.seqNo) : (++runningSeq),
+              deletedAt: null,
+              cloudSynced: false
+            }));
+          } else {
+            existingMap.set(key, Object.assign({}, inc, {
+              seqNo: ++runningSeq,
+              createdAt: new Date().toISOString(),
+              deletedAt: null,
+              cloudSynced: false
+            }));
+          }
+        });
+
+        window.state.orders = Array.from(existingMap.values());
+        pruneOrdersOlderThan60Days();
+        saveStateLocal();
+        renderShopFilterOptions();
+        renderOrdersTable();
+        updateDashboardKpis();
+        addAuditLog("ออเดอร์ออนไลน์", "นำเข้าไฟล์ออเดอร์", file.name, `นำเข้า ${incomingList.length} ออเดอร์ (${shopName}) — เก็บย้อนหลัง 60 วันจนกว่าจะกดลบออก`);
+        closeOrderImportModal();
+        showToast(`นำเข้า ${incomingList.length} ออเดอร์เรียบร้อย (สถานะสีแดง: รอกดอัปเดตชีต)`, "info");
+        pushOrdersBatchToCloud(incomingList, file.name, shopName, {
+          appendSequential: true,
+          createDriveFile: false,
+          backupChannelOnly: true,
+          silentSuccess: true
+        });
+      } catch (err) {
+        showToast(`นำเข้าไฟล์ออเดอร์ไม่สำเร็จ: ${err.message}`, "error");
+      }
+    }
+
+    async function syncSingleOrderToCloud(orderNo) {
+      const target = (window.state.orders || []).find(o => String(o.orderNo) === String(orderNo));
+      if (!target) return false;
+      const orders = window.state.orders || [];
+      let nextSeq = orders.reduce((maxS, item) => Math.max(maxS, Number(item && item.seqNo) || 0), 0);
+      if (!(Number(target.seqNo) > 0)) {
+        nextSeq += 1;
+        target.seqNo = nextSeq;
+      }
+      const shop = String(target.shopCode || "Lazada").trim() || "Lazada";
+      const fileName = target.sourceFileName || buildDailyOrderFileName(shop, target.orderNo);
+      const ok = await pushOrdersBatchToCloud([target], fileName, shop, {
+        appendSequential: true,
+        createDriveFile: true,
+        silentSuccess: false
+      });
+      if (ok) {
+        addAuditLog("ออเดอร์ออนไลน์", "อัปเดตชีตรายออเดอร์", target.orderNo, `${shop} — ส่งไฟล์เข้าโฟลเดอร์ช่องทางบน Drive`);
+      }
+      return ok;
+    }
+
+    async function syncSelectedOrdersBatchToCloud() {
+      if (isSyncingOrdersBatch) {
+        showToast("กำลังอัปเดตชีตแบบชุดอยู่ กรุณารอสักครู่", "info");
+        return false;
+      }
+      const orders = window.state.orders || [];
+      const selectedList = orders.filter(o => selectedOrderNos.has(String(o.orderNo)));
+      if (!selectedList.length) {
+        showToast("กรุณาติ๊กเลือกออเดอร์ที่ต้องการอัปเดตชีตก่อน (เลือกทีละออเดอร์หรือแบบเป็นชุด)", "warning");
+        return false;
+      }
+      isSyncingOrdersBatch = true;
+      const btn = document.getElementById("btn-batch-update-orders");
+      const originalBtnHtml = btn ? btn.innerHTML : "";
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = "⏳ กำลังอัปเดตชีตแบบชุด...";
       }
 
-      const statusPill = document.getElementById("sync-status-pill");
-      if (statusPill) statusPill.textContent = "กำลังอัปเดตจำนวนลงชีตสต็อก...";
-
-      const compactStock = (window.state.stock || []).map(s => ({
-        code: s.code || s.sku || "",
-        sku: s.sku || s.code || "",
-        barcode: s.barcode || s.sku || "",
-        name: s.name || "",
-        qty: Math.max(0, parseInt(s.qty ?? s.online ?? s.ready ?? 0, 10) || 0)
-      }));
-
       try {
-        let data = null;
-        try {
-          const res = await fetch(webhookUrl, {
-            method: "POST",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            redirect: "follow",
-            body: JSON.stringify({
-              action: "updateStockQtyOnly",
-              stockSpreadsheetId: LINKED_STOCK_SPREADSHEET_ID,
-              stock: compactStock,
-              auditLogs: (window.state.auditLogs || []).slice(0, 50)
-            })
+        let nextSeq = orders.reduce((maxS, item) => Math.max(maxS, Number(item && item.seqNo) || 0), 0);
+        const batchToSend = selectedList.map(ord => {
+          if (!(Number(ord.seqNo) > 0)) {
+            nextSeq += 1;
+            ord.seqNo = nextSeq;
+          }
+          return Object.assign({}, ord, { seqNo: ord.seqNo });
+        });
+
+        const groupedByShop = new Map();
+        batchToSend.forEach(ord => {
+          const shop = String((ord && ord.shopCode) || "Lazada").trim() || "Lazada";
+          if (!groupedByShop.has(shop)) groupedByShop.set(shop, []);
+          groupedByShop.get(shop).push(ord);
+        });
+
+        let allOk = true;
+        for (const [shop, shopOrders] of groupedByShop.entries()) {
+          const fileName = buildDailyOrderFileName(shop, `Batch_${shopOrders.length}_Orders`);
+          const ok = await pushOrdersBatchToCloud(shopOrders, fileName, shop, {
+            appendSequential: true,
+            createDriveFile: true,
+            silentSuccess: true
           });
-          data = await res.json();
-        } catch (postErr) {
-          // ช่องทางสำรองผ่าน GET กรณีเบราว์เซอร์บล็อก POST redirect
-          const sep = webhookUrl.includes("?") ? "&" : "?";
-          const jsonStr = JSON.stringify(compactStock);
-          const b64 = btoa(unescape(encodeURIComponent(jsonStr)));
-          const getUrl = `${webhookUrl}${sep}action=updateStockQtyOnly&stockSpreadsheetId=${encodeURIComponent(LINKED_STOCK_SPREADSHEET_ID)}&itemsB64=${encodeURIComponent(b64)}&t=${Date.now()}`;
-          const getRes = await fetch(getUrl, { method: "GET", redirect: "follow" });
-          data = await getRes.json();
+          if (!ok) allOk = false;
         }
 
-        if (data && data.ok) {
-          const updatedCount = Number(data.updatedRows || 0) + Number(data.appendedRows || 0);
-          if (statusPill) statusPill.textContent = `อัปเดตชีตสต็อกแล้ว (${updatedCount} รายการ)`;
-          showToast(`อัปเดตจำนวนลงชีตสต็อก (${data.sheetName || LINKED_STOCK_SPREADSHEET_ID}) สำเร็จ ${updatedCount} รายการ`, "success");
-        } else {
-          if (statusPill) statusPill.textContent = "อัปเดตชีตสต็อกไม่สำเร็จ";
-          showToast(`อัปเดตชีตสต็อกไม่สำเร็จ: ${(data && data.error) || "Unknown error"}`, "error");
+        if (allOk) {
+          const nowIso = new Date().toISOString();
+          const sentNos = new Set(batchToSend.map(o => String((o && o.orderNo) || "").trim()));
+          (window.state.orders || []).forEach(o => {
+            if (sentNos.has(String((o && o.orderNo) || "").trim())) {
+              o.cloudSynced = true;
+              o.cloudSyncedAt = nowIso;
+            }
+          });
+          saveStateLocal();
+          renderOrdersTable();
+          updateDashboardKpis();
+          addAuditLog("ออเดอร์ออนไลน์", "อัปเดตชีตแบบชุด", `${batchToSend.length} ออเดอร์`, "บันทึกชีตและส่งไฟล์ลงโฟลเดอร์ช่องทางบน Drive");
+          showToast(`อัปเดตชีตแบบชุด ${batchToSend.length} ออเดอร์เรียบร้อยแล้ว`, "success");
         }
-      } catch (err) {
-        if (statusPill) statusPill.textContent = "เชื่อมต่อชีตสต็อกไม่สำเร็จ";
-        showToast(`เชื่อมต่อชีตสต็อกไม่สำเร็จ: ${err.message}`, "error");
+        return allOk;
+      } finally {
+        isSyncingOrdersBatch = false;
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = originalBtnHtml;
+        }
+        updateDashboardKpis();
       }
     }
 
     async function syncOrdersOverwriteToCloud() {
-      const webhookUrl = String((window.state.sync && window.state.sync.webhookUrl) || "").trim();
-      if (!webhookUrl) {
-        showToast("กรุณาตั้งค่า Web App URL ใน 'ซิงก์ Sheets & Drive' ก่อน", "warning");
-        return;
-      }
-      try {
-        const res = await fetch(webhookUrl, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({
-            action: "uploadOrdersToSheet",
-            orders: window.state.orders || [],
-            allOrders: window.state.orders || [],
-            auditLogs: window.state.auditLogs || []
-          })
-        });
-        const data = await res.json();
-        showToast(data && data.ok ? "บันทึกออเดอร์ลง Sheets & Drive สำเร็จ" : `บันทึกไม่สำเร็จ: ${(data && data.error) || ""}`, data && data.ok ? "success" : "error");
-      } catch (err) {
-        showToast(`เกิดข้อผิดพลาด: ${err.message}`, "error");
-      }
+      return await syncSelectedOrdersBatchToCloud();
     }
 
-    async function triggerCloudBackupNow() {
-      const webhookUrl = String((window.state.sync && window.state.sync.webhookUrl) || "").trim();
-      if (!webhookUrl) {
-        showToast("กรุณาตั้งค่า Web App URL ใน 'ซิงก์ Sheets & Drive' ก่อน", "warning");
-        return;
-      }
-      try {
-        const res = await fetch(webhookUrl, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({
-            action: "backupNow",
-            operator: (window.state.sync && window.state.sync.operator) || "WMS Operator",
-            stock: window.state.stock || [],
-            orders: window.state.orders || [],
-            auditLogs: window.state.auditLogs || [],
-            taxInvoices: window.state.taxInvoices || []
-          })
+    function toggleSelectAllOrders(checked) {
+      const visibleList = getFilteredOrdersList();
+      if (checked) {
+        visibleList.forEach(o => {
+          if (o && o.orderNo) selectedOrderNos.add(String(o.orderNo));
         });
-        const data = await res.json();
-        showToast(data && data.ok ? "แบคอัพข้อมูลทั้งหมดลง Google Drive สำเร็จ" : `แบคอัพไม่สำเร็จ: ${(data && data.error) || ""}`, data && data.ok ? "success" : "error");
-      } catch (err) {
-        showToast(`เกิดข้อผิดพลาด: ${err.message}`, "error");
+      } else {
+        visibleList.forEach(o => {
+          if (o && o.orderNo) selectedOrderNos.delete(String(o.orderNo));
+        });
       }
-    }
-
-    function downloadStockSheetFileForEdit() {
-      const rows = (window.state.stock || []).map(s => ({
-        sku: s.sku || s.code || "",
-        barcode: s.barcode || s.sku || "",
-        name: s.name || "",
-        brand: s.brand || "",
-        price: Number(s.price || 0),
-        qty: Number(s.qty ?? s.online ?? 0)
-      }));
-      const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ sku: "", barcode: "", name: "", brand: "", price: 0, qty: 0 }]);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "Stock");
-      XLSX.writeFile(wb, `DGS_Stock_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      const el = document.getElementById("selected-orders-count");
+      if (el) el.textContent = String(selectedOrderNos.size);
+      const selSheetEl = document.getElementById("selected-for-sheet-count");
+      if (selSheetEl) selSheetEl.textContent = String(selectedOrderNos.size);
+      renderOrdersTable();
     }
 
     function downloadOrderTemplate() {
-      const ws = XLSX.utils.json_to_sheet([{ orderNo: "ORD-001", recipientName: "ชื่อลูกค้า", courier: "Kerry", trackingNo: "", sku: "DGS-001", name: "ชื่อสินค้า", qty: 1, price: 100 }]);
+      const rows = [
+        ["orderNo", "sku", "name", "qty", "price", "recipientName", "courier", "trackingNo"],
+        ["LZ-20261211-001", "DGS-001", "ตัวอย่างสินค้า", 1, 299, "คุณสมชาย", "LEX", "TH123456789"]
+      ];
       const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "Orders");
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+      XLSX.utils.book_append_sheet(wb, ws, "OrdersTemplate");
       XLSX.writeFile(wb, "DGS_Order_Template.xlsx");
     }
 
-    function exportSelectedStockView() {
-      const selected = (window.state.stock || []).filter(s => selectedStockSkus.has(String(s.sku || s.code || "")));
-      if (!selected.length) {
-        showToast("กรุณาติ๊กเลือกรายการสินค้าในคลังอย่างน้อย 1 รายการ", "warning");
-        return;
+    function archiveFilteredOrdersByMonthToCloud(pickedOrders, dateFrom, dateTo) {
+      const webhookUrl = normalizeAppsScriptUrl(getConfiguredWebhookUrl());
+      if (!webhookUrl || !Array.isArray(pickedOrders) || !pickedOrders.length) return;
+      const byMonth = new Map();
+      pickedOrders.forEach(o => {
+        const effDate = getOrderEffectiveDateStr(o);
+        const ym = effDate.slice(0, 7);
+        if (!byMonth.has(ym)) byMonth.set(ym, []);
+        byMonth.get(ym).push(o);
+      });
+      byMonth.forEach(async (monthOrders, monthKey) => {
+        try {
+          await fetch(webhookUrl, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            redirect: "follow",
+            body: JSON.stringify({
+              action: "archiveMonthlyOrdersSummary",
+              monthKey,
+              dateFrom,
+              dateTo,
+              rootOrdersFolderId: ORDERS_ROOT_FOLDER_ID,
+              orders: monthOrders
+            })
+          });
+        } catch (err) {
+          // Keep exported view even if network request is interrupted
+        }
+      });
+    }
+
+    function exportFilteredOrdersByDateView() {
+      const panel = document.getElementById("exported-orders-view");
+      const tbody = document.getElementById("exported-orders-tbody");
+      const summary = document.getElementById("exported-orders-summary");
+      const cutoffStr = get60DayCutoffDateStr();
+      const dateFrom = String((document.getElementById("order-date-from") || {}).value || cutoffStr).trim();
+      const dateTo = String((document.getElementById("order-date-to") || {}).value || new Date().toISOString().slice(0, 10)).trim();
+      const picked = getFilteredOrdersList();
+      lastExportedOrdersRows = [];
+      picked.forEach(o => {
+        (o.items || []).forEach(it => {
+          lastExportedOrdersRows.push({
+            orderDate: getOrderEffectiveDateStr(o),
+            orderNo: o.orderNo,
+            shopCode: o.shopCode || "",
+            sourceFileName: o.sourceFileName || "",
+            recipientName: o.recipientName || "",
+            sku: it.sku || "",
+            name: it.name || "",
+            qty: Number(it.qty || 0),
+            total: Number(it.qty || 0) * Number(it.price || 0)
+          });
+        });
+      });
+      if (summary) summary.textContent = `ช่วงวันที่ ${dateFrom} ถึง ${dateTo} (สูงสุด 60 วัน): ${picked.length} ออเดอร์ (${lastExportedOrdersRows.length} บรรทัดสินค้า) — จัดเก็บสรุปรายเดือนในชีต/Google Drive แล้ว`;
+      if (tbody) {
+        tbody.innerHTML = lastExportedOrdersRows.length
+          ? lastExportedOrdersRows.map(r => `
+            <tr>
+              <td class="py-1.5 px-3 font-mono font-bold">${escapeHtml(r.orderNo)} <span class="text-[10px] text-slate-400">(${escapeHtml(r.orderDate)})</span></td>
+              <td class="py-1.5 px-3">${escapeHtml(r.shopCode)}</td>
+              <td class="py-1.5 px-3 text-slate-500">${escapeHtml(r.sourceFileName)}</td>
+              <td class="py-1.5 px-3">${escapeHtml(r.recipientName)}</td>
+              <td class="py-1.5 px-3 font-mono">${escapeHtml(r.sku)}</td>
+              <td class="py-1.5 px-3">${escapeHtml(r.name)}</td>
+              <td class="py-1.5 px-3 text-center font-bold">${r.qty}</td>
+              <td class="py-1.5 px-3 text-right font-mono">${r.total.toLocaleString("th-TH", { minimumFractionDigits: 2 })}</td>
+            </tr>`).join("")
+          : `<tr><td colspan="8" class="py-6 text-center text-slate-400">ไม่พบข้อมูลออเดอร์ในช่วงวันที่ที่เลือก</td></tr>`;
       }
-      lastExportedStockRows = selected;
-      document.getElementById("exported-stock-summary").textContent = `เลือกทั้งหมด ${selected.length} รายการ`;
-      document.getElementById("exported-stock-tbody").innerHTML = selected.map(s => `
-        <tr>
-          <td class="py-2 px-3 font-mono font-bold">${escapeHtml(s.sku || s.code)}</td>
-          <td class="py-2 px-3">${escapeHtml(s.name)}</td>
-          <td class="py-2 px-3">${escapeHtml(s.brand || "-")}</td>
-          <td class="py-2 px-3 text-right">${Number(s.price || 0).toFixed(2)}</td>
-          <td class="py-2 px-3 text-center font-bold">${Number(s.qty ?? s.online ?? 0)}</td>
-        </tr>`).join("");
-      document.getElementById("exported-stock-view").classList.remove("hidden");
-    }
-
-    function closeExportedStockView() {
-      document.getElementById("exported-stock-view").classList.add("hidden");
-    }
-
-    function downloadExportedStockExcel() {
-      if (!lastExportedStockRows.length) return;
-      const ws = XLSX.utils.json_to_sheet(lastExportedStockRows.map(s => ({
-        sku: s.sku || s.code || "",
-        name: s.name || "",
-        brand: s.brand || "",
-        price: Number(s.price || 0),
-        qty: Number(s.qty ?? s.online ?? 0)
-      })));
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "SelectedStock");
-      XLSX.writeFile(wb, `DGS_Selected_Stock_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      if (panel) panel.classList.remove("hidden");
+      archiveFilteredOrdersByMonthToCloud(picked, dateFrom, dateTo);
     }
 
     function exportSelectedOrdersView() {
-      const selected = (window.state.orders || []).filter(o => selectedOrderNos.has(o.orderNo));
-      if (!selected.length) {
-        showToast("กรุณาติ๊กเลือกออเดอร์อย่างน้อย 1 รายการ", "warning");
-        return;
-      }
+      const panel = document.getElementById("exported-orders-view");
+      const tbody = document.getElementById("exported-orders-tbody");
+      const summary = document.getElementById("exported-orders-summary");
+      const picked = (window.state.orders || []).filter(o => selectedOrderNos.has(String(o.orderNo)));
       lastExportedOrdersRows = [];
-      selected.forEach(o => (o.items || []).forEach(it => lastExportedOrdersRows.push({
-        orderNo: o.orderNo, shopCode: o.shopCode, sourceFileName: o.sourceFileName, recipientName: o.recipientName,
-        sku: it.sku, name: it.name, qty: it.qty, total: Number(it.qty || 0) * Number(it.price || 0)
-      })));
-      document.getElementById("exported-orders-summary").textContent = `เลือก ${selected.length} ออเดอร์ (${lastExportedOrdersRows.length} บรรทัดรายการ)`;
-      document.getElementById("exported-orders-tbody").innerHTML = lastExportedOrdersRows.map(r => `
-        <tr>
-          <td class="py-2 px-3 font-mono font-bold">${escapeHtml(r.orderNo)}</td>
-          <td class="py-2 px-3">${escapeHtml(r.shopCode)}</td>
-          <td class="py-2 px-3 text-slate-400">${escapeHtml(r.sourceFileName || "-")}</td>
-          <td class="py-2 px-3">${escapeHtml(r.recipientName)}</td>
-          <td class="py-2 px-3 font-mono">${escapeHtml(r.sku)}</td>
-          <td class="py-2 px-3">${escapeHtml(r.name)}</td>
-          <td class="py-2 px-3 text-center font-bold">${r.qty}</td>
-          <td class="py-2 px-3 text-right">${r.total.toFixed(2)}</td>
-        </tr>`).join("");
-      document.getElementById("exported-orders-view").classList.remove("hidden");
+      picked.forEach(o => {
+        (o.items || []).forEach(it => {
+          lastExportedOrdersRows.push({
+            orderNo: o.orderNo,
+            shopCode: o.shopCode || "",
+            sourceFileName: o.sourceFileName || "",
+            recipientName: o.recipientName || "",
+            sku: it.sku || "",
+            name: it.name || "",
+            qty: Number(it.qty || 0),
+            total: Number(it.qty || 0) * Number(it.price || 0)
+          });
+        });
+      });
+      if (summary) summary.textContent = `เลือกไว้ ${picked.length} ออเดอร์ (${lastExportedOrdersRows.length} บรรทัดสินค้า)`;
+      if (tbody) {
+        tbody.innerHTML = lastExportedOrdersRows.length
+          ? lastExportedOrdersRows.map(r => `
+            <tr>
+              <td class="py-1.5 px-3 font-mono font-bold">${escapeHtml(r.orderNo)}</td>
+              <td class="py-1.5 px-3">${escapeHtml(r.shopCode)}</td>
+              <td class="py-1.5 px-3 text-slate-500">${escapeHtml(r.sourceFileName)}</td>
+              <td class="py-1.5 px-3">${escapeHtml(r.recipientName)}</td>
+              <td class="py-1.5 px-3 font-mono">${escapeHtml(r.sku)}</td>
+              <td class="py-1.5 px-3">${escapeHtml(r.name)}</td>
+              <td class="py-1.5 px-3 text-center font-bold">${r.qty}</td>
+              <td class="py-1.5 px-3 text-right font-mono">${r.total.toLocaleString("th-TH", { minimumFractionDigits: 2 })}</td>
+            </tr>`).join("")
+          : `<tr><td colspan="8" class="py-6 text-center text-slate-400">กรุณาติ๊กเลือกออเดอร์ก่อน</td></tr>`;
+      }
+      if (panel) panel.classList.remove("hidden");
     }
 
-    function closeExportedOrdersView() { document.getElementById("exported-orders-view").classList.add("hidden"); }
+    function closeExportedOrdersView() {
+      const panel = document.getElementById("exported-orders-view");
+      if (panel) panel.classList.add("hidden");
+    }
+
     function downloadExportedOrdersExcel() {
-      if (!lastExportedOrdersRows.length) return;
+      if (!lastExportedOrdersRows.length) {
+        showToast("ไม่มีข้อมูลออเดอร์สำหรับดาวน์โหลด", "warning");
+        return;
+      }
       const ws = XLSX.utils.json_to_sheet(lastExportedOrdersRows);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "SelectedOrders");
       XLSX.writeFile(wb, `DGS_Selected_Orders_${new Date().toISOString().slice(0, 10)}.xlsx`);
     }
 
+    function exportSelectedStockView() {
+      const panel = document.getElementById("exported-stock-view");
+      const tbody = document.getElementById("exported-stock-tbody");
+      const summary = document.getElementById("exported-stock-summary");
+      const picked = (window.state.stock || []).filter(s => selectedStockSkus.has(String(s.sku || s.code)));
+      lastExportedStockRows = picked.map(s => ({
+        sku: s.sku || s.code || "",
+        name: s.name || "",
+        brand: s.brand || "",
+        price: Number(s.price || 0),
+        qty: Number(s.qty ?? s.online ?? s.ready ?? 0)
+      }));
+      if (summary) summary.textContent = `เลือกไว้ ${lastExportedStockRows.length} รายการสินค้า`;
+      if (tbody) {
+        tbody.innerHTML = lastExportedStockRows.length
+          ? lastExportedStockRows.map(r => `
+            <tr>
+              <td class="py-1.5 px-3 font-mono font-bold">${escapeHtml(r.sku)}</td>
+              <td class="py-1.5 px-3">${escapeHtml(r.name)}</td>
+              <td class="py-1.5 px-3">${escapeHtml(r.brand)}</td>
+              <td class="py-1.5 px-3 text-right font-mono">${r.price.toLocaleString("th-TH", { minimumFractionDigits: 2 })}</td>
+              <td class="py-1.5 px-3 text-center font-bold">${r.qty}</td>
+            </tr>`).join("")
+          : `<tr><td colspan="5" class="py-6 text-center text-slate-400">กรุณาติ๊กเลือกสินค้าในคลังก่อน</td></tr>`;
+      }
+      if (panel) panel.classList.remove("hidden");
+    }
+
+    function closeExportedStockView() {
+      const panel = document.getElementById("exported-stock-view");
+      if (panel) panel.classList.add("hidden");
+    }
+
+    function downloadExportedStockExcel() {
+      if (!lastExportedStockRows.length) {
+        showToast("ไม่มีรายการสต็อกสำหรับดาวน์โหลด", "warning");
+        return;
+      }
+      const ws = XLSX.utils.json_to_sheet(lastExportedStockRows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "SelectedStock");
+      XLSX.writeFile(wb, `DGS_Selected_Stock_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    }
+
+    function downloadStockSheetFileForEdit() {
+      const rows = (window.state.stock || []).map(s => ({
+        sku: s.sku || s.code || "",
+        barcode: s.barcode || s.sku || s.code || "",
+        name: s.name || "",
+        brand: s.brand || "",
+        price: Number(s.price || 0),
+        qty: Number(s.qty ?? s.online ?? s.ready ?? 0)
+      }));
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Stock");
+      XLSX.writeFile(wb, `DGS_Master_Stock_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    }
+
     function prepareTaxFromOrder(orderNo) {
-      const ord = (window.state.orders || []).find(o => o.orderNo === orderNo);
+      const ord = (window.state.orders || []).find(o => String(o.orderNo) === String(orderNo));
       if (!ord) return;
-      pendingTaxDraft = ord;
-      document.getElementById("tax-buyer-name").value = ord.recipientName || "";
-      document.getElementById("tax-doc-no").value = `INV-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${Math.floor(100 + Math.random() * 900)}`;
-      switchTab("tax");
+      pendingTaxDraft = {
+        orderNo: ord.orderNo,
+        buyerName: ord.recipientName || "",
+        buyerId: ord.taxId || "",
+        items: Array.isArray(ord.items) ? ord.items : []
+      };
+      const buyerNameEl = document.getElementById("tax-buyer-name");
+      const buyerIdEl = document.getElementById("tax-buyer-id");
+      const docNoEl = document.getElementById("tax-doc-no");
+      if (buyerNameEl) buyerNameEl.value = pendingTaxDraft.buyerName;
+      if (buyerIdEl) buyerIdEl.value = pendingTaxDraft.buyerId;
+      if (docNoEl && !docNoEl.value.trim()) {
+        docNoEl.value = `TAX-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${Math.floor(100 + Math.random() * 900)}`;
+      }
+      switchTab("tax", { skipAutoPull: true });
     }
 
     function renderTaxInvoicePreview() {
-      document.getElementById("tax-preview-buyer-name").textContent = document.getElementById("tax-buyer-name").value || "-";
-      document.getElementById("tax-preview-buyer-id").textContent = document.getElementById("tax-buyer-id").value || "-";
-      document.getElementById("tax-preview-doc-no").textContent = document.getElementById("tax-doc-no").value || "-";
-      document.getElementById("tax-preview-order-ref").textContent = (pendingTaxDraft && pendingTaxDraft.orderNo) || "-";
-      document.getElementById("tax-preview-date").textContent = new Date().toLocaleDateString("th-TH");
-      const items = (pendingTaxDraft && pendingTaxDraft.items) || [];
-      document.getElementById("tax-preview-items").innerHTML = items.map(it => `
-        <tr>
-          <td class="py-2 px-3 font-mono">${escapeHtml(it.sku)}</td>
-          <td class="py-2 px-3">${escapeHtml(it.name)}</td>
-          <td class="py-2 px-3 text-center">${it.qty}</td>
-          <td class="py-2 px-3 text-right">${Number(it.price || 0).toFixed(2)}</td>
-          <td class="py-2 px-3 text-right">${(Number(it.qty || 0) * Number(it.price || 0)).toFixed(2)}</td>
-        </tr>`).join("");
-      const sum = items.reduce((s, it) => s + Number(it.qty || 0) * Number(it.price || 0), 0);
-      const vatMode = document.getElementById("tax-vat-mode").value;
-      const sub = vatMode === "INC" ? sum / 1.07 : sum;
-      const vat = vatMode === "INC" ? sum - sub : sum * 0.07;
-      const grand = vatMode === "INC" ? sum : sum + vat;
-      document.getElementById("tax-preview-subtotal").textContent = sub.toFixed(2);
-      document.getElementById("tax-preview-vat").textContent = vat.toFixed(2);
-      document.getElementById("tax-preview-grand").textContent = grand.toFixed(2);
+      const buyerName = String((document.getElementById("tax-buyer-name") || {}).value || "").trim() || (pendingTaxDraft && pendingTaxDraft.buyerName) || "-";
+      const buyerId = String((document.getElementById("tax-buyer-id") || {}).value || "").trim() || (pendingTaxDraft && pendingTaxDraft.buyerId) || "-";
+      const docNo = String((document.getElementById("tax-doc-no") || {}).value || "").trim() || "-";
+      const vatMode = String((document.getElementById("tax-vat-mode") || {}).value || "INC");
+      const items = (pendingTaxDraft && Array.isArray(pendingTaxDraft.items) && pendingTaxDraft.items.length)
+        ? pendingTaxDraft.items
+        : [{ sku: "SAMPLE-01", name: "เลือกออเดอร์เพื่อออกใบกำกับภาษี", qty: 1, price: 0 }];
+
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setTxt("tax-preview-doc-no", docNo);
+      setTxt("tax-preview-order-ref", (pendingTaxDraft && pendingTaxDraft.orderNo) || "-");
+      setTxt("tax-preview-buyer-name", buyerName);
+      setTxt("tax-preview-buyer-id", buyerId);
+      setTxt("tax-preview-date", new Date().toLocaleDateString("th-TH"));
+
+      const itemsTbody = document.getElementById("tax-preview-items");
+      let grossSum = 0;
+      if (itemsTbody) {
+        itemsTbody.innerHTML = items.map(it => {
+          const lineTotal = Number(it.qty || 0) * Number(it.price || 0);
+          grossSum += lineTotal;
+          return `
+            <tr>
+              <td class="py-2 px-3 font-mono">${escapeHtml(it.sku || "")}</td>
+              <td class="py-2 px-3">${escapeHtml(it.name || "")}</td>
+              <td class="py-2 px-3 text-center">${Number(it.qty || 0)}</td>
+              <td class="py-2 px-3 text-right font-mono">${Number(it.price || 0).toLocaleString("th-TH", { minimumFractionDigits: 2 })}</td>
+              <td class="py-2 px-3 text-right font-mono font-bold">${lineTotal.toLocaleString("th-TH", { minimumFractionDigits: 2 })}</td>
+            </tr>`;
+        }).join("");
+      }
+
+      let subtotal = grossSum;
+      let vat = 0;
+      let grandTotal = grossSum;
+      if (vatMode === "INC") {
+        grandTotal = grossSum;
+        subtotal = grandTotal / 1.07;
+        vat = grandTotal - subtotal;
+      } else {
+        subtotal = grossSum;
+        vat = subtotal * 0.07;
+        grandTotal = subtotal + vat;
+      }
+
+      setTxt("tax-preview-subtotal", subtotal.toLocaleString("th-TH", { minimumFractionDigits: 2 }));
+      setTxt("tax-preview-vat", vat.toLocaleString("th-TH", { minimumFractionDigits: 2 }));
+      setTxt("tax-preview-grand", grandTotal.toLocaleString("th-TH", { minimumFractionDigits: 2 }));
+      return { docNo, orderRef: (pendingTaxDraft && pendingTaxDraft.orderNo) || "", buyerName, buyerId, vatMode, items, grandTotal };
     }
 
     function renderSavedTaxTable() {
       const tbody = document.getElementById("saved-tax-tbody");
       if (!tbody) return;
       const list = window.state.taxInvoices || [];
-      tbody.innerHTML = list.length ? list.map(t => `
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-6 text-center text-slate-400">ยังไม่มีใบกำกับภาษีที่พิมพ์สมบูรณ์</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = list.map(t => `
         <tr>
-          <td class="py-2 px-3 font-mono font-bold">${escapeHtml(t.docNo)}</td>
-          <td class="py-2 px-3 font-mono">${escapeHtml(t.orderRef || "-")}</td>
-          <td class="py-2 px-3">${escapeHtml(t.buyerName || "-")}</td>
-          <td class="py-2 px-3">${escapeHtml(t.printedCompletedAt || "-")}</td>
-          <td class="py-2 px-3">${t.driveUrl ? `<a href="${escapeHtml(t.driveUrl)}" target="_blank" class="text-indigo-600 underline">เปิดไฟล์ Drive</a>` : "-"}</td>
-          <td class="py-2 px-3 text-right font-bold">${Number(t.grandTotal || 0).toFixed(2)}</td>
-        </tr>`).join("") : `<tr><td colspan="6" class="py-6 text-center text-slate-400">ยังไม่มีใบกำกับภาษีที่พิมพ์สมบูรณ์</td></tr>`;
+          <td class="py-2 px-3 font-mono font-bold">${escapeHtml(t.docNo || "")}</td>
+          <td class="py-2 px-3 font-mono">${escapeHtml(t.orderRef || "")}</td>
+          <td class="py-2 px-3">${escapeHtml(t.buyerName || "")}</td>
+          <td class="py-2 px-3 text-slate-500">${escapeHtml(String(t.printedCompletedAt || "").replace("T", " ").slice(0, 19))}</td>
+          <td class="py-2 px-3 text-slate-400">-</td>
+          <td class="py-2 px-3 text-right font-mono font-bold">${Number(t.grandTotal || 0).toLocaleString("th-TH", { minimumFractionDigits: 2 })}</td>
+        </tr>`).join("");
     }
 
-    function printAndSaveCompletedTaxInvoice() {
+    async function printAndSaveCompletedTaxInvoice() {
+      const inv = renderTaxInvoicePreview();
       window.print();
+      const record = Object.assign({}, inv, {
+        docDate: new Date().toISOString().slice(0, 10),
+        printedCompletedAt: new Date().toISOString(),
+        status: "PRINTED_COMPLETED"
+      });
+      window.state.taxInvoices = window.state.taxInvoices || [];
+      window.state.taxInvoices.unshift(record);
+      saveStateLocal();
+      renderSavedTaxTable();
+      updateDashboardKpis();
+      addAuditLog("ใบกำกับภาษี", "พิมพ์ใบกำกับภาษีสมบูรณ์", record.docNo, `ผู้ซื้อ: ${record.buyerName} ยอดสุทธิ ${record.grandTotal.toFixed(2)}`);
+
+      const webhookUrl = normalizeAppsScriptUrl(getConfiguredWebhookUrl());
+      if (webhookUrl) {
+        try {
+          await fetch(webhookUrl, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            redirect: "follow",
+            body: JSON.stringify({
+              action: "saveCompletedTaxInvoice",
+              taxInvoice: record,
+              auditLogs: (window.state.auditLogs || []).slice(0, 50)
+            })
+          });
+        } catch (err) {
+          // Keep local record even if offline
+        }
+      }
+      showToast(`บันทึกใบกำกับภาษี ${record.docNo} เรียบร้อยแล้ว`, "success");
     }
 
-    window.addEventListener("DOMContentLoaded", () => {
+    async function triggerCloudBackupNow() {
+      const webhookUrl = normalizeAppsScriptUrl(getConfiguredWebhookUrl());
+      if (!webhookUrl) {
+        showToast("กรุณาตั้งค่า Web App URL ใน 'ซิงก์ Sheets & Drive' ก่อนแบคอัพ", "warning");
+        return;
+      }
+      try {
+        const res = await fetch(webhookUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          redirect: "follow",
+          body: JSON.stringify({
+            action: "backupNow",
+            operator: (window.state.sync && window.state.sync.operator) || "WMS Operator",
+            stock: window.state.stock || [],
+            orders: window.state.orders || [],
+            auditLogs: (window.state.auditLogs || []).slice(0, 50),
+            taxInvoices: window.state.taxInvoices || []
+          })
+        });
+        const data = await res.json();
+        if (data && data.ok) {
+          addAuditLog("แบคอัพ Drive", "แบคอัพข้อมูลทันที", (data.backupFile && data.backupFile.name) || "Snapshot", "สำเร็จ");
+          showToast("แบคอัพข้อมูลลง Google Drive สำเร็จ", "success");
+        } else {
+          showToast(`แบคอัพไม่สำเร็จ: ${(data && data.error) || "Unknown error"}`, "error");
+        }
+      } catch (err) {
+        showToast(`เชื่อมต่อไม่สำเร็จ: ${err.message}`, "error");
+      }
+    }
+
+    function initApp() {
       loadStateLocal();
+      initOrClampOrderDateFilters();
       renderShopFilterOptions();
       renderBrandFilterOptions();
       renderOrdersTable();
       renderStockTable();
+      renderTaxInvoicePreview();
+      renderSavedTaxTable();
       renderAuditTable();
       updateDashboardKpis();
-      pullLinkedStockSheet({ forceTab: false, silent: true });
-    });
+      switchTab("orders", { skipAutoPull: true });
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initApp);
+    } else {
+      initApp();
+    }
   </script>
 </body>
 </html>
