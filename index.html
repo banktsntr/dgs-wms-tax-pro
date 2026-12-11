@@ -3,243 +3,213 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DGS WMS & Tax Pro — ระบบจัดการสต็อกและใบกำกับภาษี (บริษัท ดิจิตอลเซิร์ฟ จำกัด)</title>
+  <title>DGS WMS & Tax Pro — ระบบจัดการออเดอร์ คลังสินค้า และใบกำกับภาษี A4</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sarabun:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     body {
       font-family: 'Inter', 'Sarabun', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
     }
     .font-sarabun {
-      font-family: 'Sarabun', sans-serif;
+      font-family: 'Sarabun', 'Inter', sans-serif;
     }
     @media print {
       body * {
-        visibility: hidden !important;
+        visibility: hidden;
       }
-      #tax-a4-print-area,
-      #tax-a4-print-area * {
-        visibility: visible !important;
+      #tax-a4-print-area, #tax-a4-print-area * {
+        visibility: visible;
       }
       #tax-a4-print-area {
-        position: fixed !important;
-        left: 0 !important;
-        top: 0 !important;
-        width: 210mm !important;
-        min-height: 297mm !important;
-        margin: 0 !important;
-        padding: 12mm !important;
-        box-shadow: none !important;
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 210mm;
+        min-height: 297mm;
+        margin: 0;
+        padding: 12mm 14mm !important;
         border: none !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
         background: #ffffff !important;
       }
     }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 pointer-events-none max-w-sm w-full px-3 sm:px-0"></div>
 
-  <!-- Toast แจ้งเตือนมุมขวาล่าง -->
-  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
-
-  <!-- Top Header & File / Cloud Bar -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-      <!-- Brand & Version -->
+  <!-- Top Navigation & Action Bar -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-2xs">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-extrabold text-lg shadow-sm shrink-0">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white font-extrabold flex items-center justify-center shadow-xs text-sm">
           DGS
         </div>
         <div>
-          <div class="flex items-center gap-2 flex-wrap">
+          <div class="flex items-center gap-2">
             <h1 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">DGS WMS & Tax Pro</h1>
-            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-              Production WMS v3.1 • Audit & Drive Backup
-            </span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">LIVE READY</span>
           </div>
-          <p class="text-xs text-slate-500">บริษัท ดิจิตอลเซิร์ฟ จำกัด • ระบบจัดการสต็อก ออเดอร์รายวัน และใบกำกับภาษี A4</p>
+          <p class="text-[11px] sm:text-xs text-slate-500">ออเดอร์รายวัน • คลังสินค้าคงเหลือ • ใบกำกับภาษี A4 • ซิงก์ Google Sheets & Drive</p>
         </div>
       </div>
 
-      <!-- แยก 3 กลุ่มเครื่องมือ: อัปโหลด/นำเข้า | ดาวน์โหลด/ส่งออก | คลาวด์/ระบบ -->
-      <div class="flex flex-wrap items-center gap-2">
-        <!-- กลุ่ม 1: อัปโหลด / นำเข้า -->
-        <div class="flex items-center gap-1.5 bg-indigo-50/70 border border-indigo-200/80 rounded-2xl px-2.5 py-1.5">
-          <span class="text-[11px] font-bold text-indigo-700 px-1">อัปโหลด/นำเข้า:</span>
-          <button type="button" onclick="openOrderImportShopModal()" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 text-xs font-semibold shadow-xs transition flex items-center gap-1">
-            <span>📥</span>
-            <span>นำเข้า Order (.xlsx)</span>
-          </button>
-          <input id="order-file-input" type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleOrderFileSelected(event)" />
-
-          <button type="button" onclick="document.getElementById('top-stock-file-input').click()" class="px-2.5 py-1.5 rounded-xl bg-white text-indigo-700 border border-indigo-200 hover:bg-indigo-100 text-xs font-semibold transition flex items-center gap-1">
-            <span>📦</span>
-            <span>นำเข้า Stock (.xlsx)</span>
-          </button>
-          <input id="top-stock-file-input" type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleTopStockImport(event)" />
-
-          <button type="button" onclick="downloadOrderImportTemplate()" class="px-2.5 py-1.5 rounded-xl bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 text-xs font-semibold transition flex items-center gap-1">
-            <span>📄</span>
-            <span>เทมเพลต Order</span>
-          </button>
-
-          <button type="button" onclick="downloadStockImportTemplate()" class="px-2.5 py-1.5 rounded-xl bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 text-xs font-semibold transition flex items-center gap-1">
-            <span>📄</span>
-            <span>เทมเพลต Stock</span>
-          </button>
-
-          <button type="button" onclick="document.getElementById('json-restore-input').click()" class="px-2.5 py-1.5 rounded-xl bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 text-xs font-semibold transition flex items-center gap-1">
-            <span>🔄</span>
-            <span>กู้คืน JSON</span>
-          </button>
-          <input id="json-restore-input" type="file" accept=".json" class="hidden" onchange="handleRestoreJsonFile(event)" />
-        </div>
-
-        <!-- กลุ่ม 2: ดาวน์โหลด / ส่งออก -->
-        <div class="flex items-center gap-1.5 bg-emerald-50/70 border border-emerald-200/80 rounded-2xl px-2.5 py-1.5">
-          <span class="text-[11px] font-bold text-emerald-700 px-1">ดาวน์โหลด/ส่งออก:</span>
-          <button type="button" onclick="exportAllToExcel()" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 text-xs font-semibold shadow-xs transition flex items-center gap-1">
-            <span>📊</span>
-            <span>ดาวน์โหลด Excel</span>
-          </button>
-          <button type="button" onclick="exportBackupJson()" class="px-2.5 py-1.5 rounded-xl bg-white text-emerald-700 border border-emerald-200 hover:bg-emerald-100 text-xs font-semibold transition flex items-center gap-1">
-            <span>💾</span>
-            <span>ดาวน์โหลดสำรอง</span>
-          </button>
-        </div>
-
-        <!-- กลุ่ม 3: คลาวด์ / ระบบ -->
-        <div class="flex items-center gap-1.5 bg-slate-100 border border-slate-200 rounded-2xl px-2.5 py-1.5">
-          <button type="button" onclick="syncBackupNowToCloud()" class="px-2.5 py-1.5 rounded-xl bg-amber-600 text-white hover:bg-amber-700 text-xs font-semibold shadow-xs transition flex items-center gap-1">
-            <span>🗂️</span>
-            <span>แบคอัพ Drive</span>
-          </button>
-          <button type="button" onclick="openCloudSyncModal()" class="px-2.5 py-1.5 rounded-xl bg-sky-600 text-white hover:bg-sky-700 text-xs font-semibold shadow-xs transition flex items-center gap-1">
-            <span>☁️</span>
-            <span>ซิงก์หลายเครื่อง</span>
-          </button>
-          <button type="button" onclick="openResetConfirmModal()" class="px-2.5 py-1.5 rounded-xl bg-white text-rose-600 border border-rose-200 hover:bg-rose-50 text-xs font-semibold transition">
-            รีเซ็ต
-          </button>
-        </div>
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <button type="button" onclick="openOrderImportShopModal()" class="px-3 py-2 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 text-xs font-bold shadow-xs transition">
+          นำเข้า Order (.xlsx)
+        </button>
+        <label class="px-3 py-2 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 text-xs font-bold shadow-xs transition cursor-pointer">
+          นำเข้า Stock (.xlsx)
+          <input type="file" id="top-stock-file-input" accept=".xlsx,.xls,.csv" onchange="handleTopStockImport(event)" class="hidden" />
+        </label>
+        <button type="button" onclick="exportAllToExcel()" class="px-3 py-2 rounded-xl bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 text-xs font-semibold transition">
+          ส่งออก Excel
+        </button>
+        <button type="button" onclick="openCloudSyncModal()" class="px-3 py-2 rounded-xl bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 text-xs font-bold transition">
+          ซิงก์หลายเครื่อง
+        </button>
+        <button type="button" onclick="syncBackupNowToCloud()" class="px-3 py-2 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 text-xs font-bold transition">
+          แบคอัพ Drive
+        </button>
+        <button type="button" onclick="openResetConfirmModal()" class="px-3 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 text-xs font-bold transition">
+          รีเซ็ต
+        </button>
       </div>
     </div>
 
-    <!-- Navigation Tabs -->
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 border-t border-slate-100 bg-slate-50/70">
-      <nav class="flex items-center gap-1.5 py-2 overflow-x-auto">
-        <button id="tab-btn-orders" type="button" onclick="switchTab('orders')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition whitespace-nowrap bg-indigo-600 text-white shadow-xs">
-          พาร์ท 1: ออเดอร์รายวัน & จัดส่ง
-        </button>
-        <button id="tab-btn-stock" type="button" onclick="switchTab('stock')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition whitespace-nowrap bg-white text-slate-700 border border-slate-200 hover:bg-slate-100">
-          พาร์ท 2: คลังสินค้าคงเหลือ (stock DGS26)
-        </button>
-        <button id="tab-btn-tax" type="button" onclick="switchTab('tax')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition whitespace-nowrap bg-white text-slate-700 border border-slate-200 hover:bg-slate-100">
-          พาร์ท 3: ออกใบกำกับภาษี A4
-        </button>
-        <button id="tab-btn-audit" type="button" onclick="switchTab('audit')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition whitespace-nowrap bg-white text-slate-700 border border-slate-200 hover:bg-slate-100">
-          พาร์ท 4: บันทึกทุกการกระทำ (Audit Log)
-        </button>
-      </nav>
+    <!-- Quick Workflow Guide Strip -->
+    <div id="quick-workflow-strip" class="bg-indigo-50/80 border-t border-indigo-100">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-indigo-950">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <span class="font-bold text-indigo-700">คู่มือใช้งานจริง:</span>
+          <span>1. กด <strong>นำเข้า Order (.xlsx)</strong> เพื่อเลือกร้านค้าก่อนเลือกไฟล์ หรือกด <strong>คีย์ออเดอร์ใหม่</strong></span>
+          <span>2. เพิ่ม SKU / แบรนด์ใหม่ หรืออัปโหลดไฟล์สต็อกเข้า <strong>Google Sheets</strong></span>
+          <span>3. กด <strong>ออกใบกำกับภาษี</strong> เพื่อสร้างใบกำกับภาษี A4 บริษัท ดิจิตอลเซิร์ฟ จำกัด</span>
+        </div>
+        <button type="button" onclick="toggleWorkflowStrip()" class="text-[11px] font-semibold text-indigo-700 hover:underline">ซ่อนแถบ</button>
+      </div>
     </div>
   </header>
 
   <!-- Main Content -->
-  <main class="max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 flex-1 space-y-6">
-
-    <!-- KPI Summary Cards -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 space-y-5">
+    <!-- KPI Cards -->
     <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
-        <div class="text-xs font-semibold text-slate-500">ออเดอร์ทั้งหมดในระบบ</div>
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+        <div class="text-xs font-semibold text-slate-500">ออเดอร์ในระบบ (เครื่องนี้)</div>
         <div id="kpi-total-orders" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
-        <div id="kpi-confirmed-orders" class="text-xs text-emerald-600 font-medium mt-1">ตัดสต็อกแล้ว 0 รายการ</div>
+        <div id="kpi-confirmed-orders" class="text-xs text-emerald-600 font-semibold mt-1">ตัดสต็อกแล้ว 0 รายการ</div>
       </div>
-      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
-        <div class="text-xs font-semibold text-slate-500">จำนวน SKU สินค้าในคลัง</div>
-        <div id="kpi-total-skus" class="text-2xl font-extrabold text-indigo-600 mt-1">0</div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+        <div class="text-xs font-semibold text-slate-500">รหัสสินค้าในคลัง (SKU)</div>
+        <div id="kpi-total-skus" class="text-2xl font-extrabold text-indigo-700 mt-1">0</div>
         <div id="kpi-total-brands" class="text-xs text-slate-500 font-medium mt-1">ครอบคลุม 0 แบรนด์</div>
       </div>
-      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
-        <div class="text-xs font-semibold text-slate-500">Stock DGS ตัดออนไลน์รวม</div>
-        <div id="kpi-total-online" class="text-2xl font-extrabold text-emerald-600 mt-1">0</div>
-        <div id="kpi-low-stock" class="text-xs text-amber-600 font-medium mt-1">ใกล้หมด (≤ จุดสั่งซื้อ) 0 รายการ</div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+        <div class="text-xs font-semibold text-slate-500">ยอดสต็อกพร้อมขายรวม</div>
+        <div id="kpi-total-online" class="text-2xl font-extrabold text-emerald-700 mt-1">0</div>
+        <div id="kpi-low-stock" class="text-xs text-amber-600 font-semibold mt-1">ใกล้หมด (≤ จุดสั่งซื้อ) 0 รายการ</div>
       </div>
-      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
-        <div class="text-xs font-semibold text-slate-500">การกระทำที่บันทึกแล้ว</div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
+        <div class="text-xs font-semibold text-slate-500">บันทึกการกระทำ & ซิงก์</div>
         <div id="kpi-total-audits" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
-        <div id="kpi-auto-cloud-status" class="text-xs text-sky-600 font-medium mt-1">พร้อมส่งขึ้น Sheets & Drive</div>
+        <div id="kpi-auto-cloud-status" class="text-xs text-sky-700 font-semibold mt-1 truncate">ยังไม่ได้ตั้งค่า Web App URL</div>
       </div>
     </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" id="tab-btn-orders" onclick="switchTab('orders')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition whitespace-nowrap bg-indigo-600 text-white shadow-xs">
+          1. ออเดอร์รายวัน
+        </button>
+        <button type="button" id="tab-btn-stock" onclick="switchTab('stock')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition whitespace-nowrap bg-white text-slate-700 border border-slate-200 hover:bg-slate-100">
+          2. คลังสินค้าคงเหลือ
+        </button>
+        <button type="button" id="tab-btn-tax" onclick="switchTab('tax')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition whitespace-nowrap bg-white text-slate-700 border border-slate-200 hover:bg-slate-100">
+          3. ใบกำกับภาษี A4
+        </button>
+        <button type="button" id="tab-btn-audit" onclick="switchTab('audit')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition whitespace-nowrap bg-white text-slate-700 border border-slate-200 hover:bg-slate-100">
+          4. บันทึกการกระทำ (Audit Log)
+        </button>
+      </div>
+
+      <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 px-3 py-2 rounded-xl cursor-pointer">
+        <input type="checkbox" id="auto-sync-on-action-checkbox" onchange="toggleAutoSyncOnAction(this.checked)" class="rounded border-slate-300 text-sky-600" />
+        <span>ซิงก์ทุกการกระทำขึ้น Google Sheets & Drive อัตโนมัติ</span>
+      </label>
+    </nav>
 
     <!-- ===================================================================== -->
     <!-- PART 1: DAILY ORDERS                                                  -->
     <!-- ===================================================================== -->
     <section id="panel-orders" class="space-y-4">
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-5">
-        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pb-4 border-b border-slate-100">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-base sm:text-lg font-bold text-slate-900">1.1 รายการออเดอร์รายวัน (Daily Orders)</h2>
-            <p class="text-xs text-slate-500">เคลียร์ข้อมูลตัวอย่างออกแล้ว พร้อมใช้งานจริง • นำเข้าจากไฟล์ Order (.xlsx) หรือดาวน์โหลดเทมเพลตเพื่ออัปข้อมูลเข้าสู่ Google Sheets</p>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900">1. รายการออเดอร์รายวัน</h2>
+            <p class="text-xs text-slate-500">นำเข้าไฟล์ออเดอร์ (เลือกร้านค้าก่อนเลือกไฟล์) คีย์ออเดอร์ด้วยตัวเอง หรือตัดสต็อกและออกใบกำกับภาษี</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="downloadOrderImportTemplate()" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 border border-slate-300 hover:bg-slate-200 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
-              <span>📄</span>
-              <span>เทมเพลตออเดอร์ (.xlsx)</span>
+            <button type="button" onclick="downloadOrderImportTemplate()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 text-xs font-semibold">
+              ดาวน์โหลดเทมเพลต Order (.xlsx)
             </button>
-            <button type="button" onclick="openOrderImportShopModal()" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 text-xs sm:text-sm font-semibold shadow-xs transition flex items-center gap-1.5">
-              <span>📥</span>
-              <span>อัปโหลด Order เข้า Google Sheets (.xlsx)</span>
+            <button type="button" onclick="openManualOrderModal()" class="px-3 py-2 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 text-xs font-bold">
+              + คีย์ออเดอร์ใหม่
             </button>
-            <button type="button" onclick="openManualOrderModal()" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 text-xs sm:text-sm font-semibold shadow-xs transition flex items-center gap-1.5">
-              <span>➕</span>
-              <span>คีย์ออเดอร์ด้วยตัวเอง</span>
-            </button>
-            <button type="button" onclick="confirmAllPendingOrders()" class="px-3.5 py-2 rounded-xl bg-amber-500 text-white hover:bg-amber-600 text-xs sm:text-sm font-semibold shadow-xs transition flex items-center gap-1.5">
-              <span>⚡</span>
-              <span>ตัดสต็อกทั้งหมดที่รอตัด</span>
+            <button type="button" onclick="confirmAllPendingOrders()" class="px-3 py-2 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 text-xs font-bold">
+              ตัดสต็อกออเดอร์ที่รอทั้งหมด
             </button>
           </div>
         </div>
 
-        <!-- Filters -->
-        <div class="space-y-3 my-4">
-          <!-- แถบปุ่มกรองด่วนตามร้านค้า / ช่องทางขาย -->
-          <div class="bg-slate-50/90 border border-slate-200/80 rounded-2xl p-2.5 flex flex-wrap items-center gap-1.5">
-            <span class="text-[11px] font-bold text-slate-600 px-1.5">🏪 ตัวกรองร้านค้า / ช่องทาง:</span>
-            <div class="flex flex-wrap items-center gap-1.5" id="order-shop-quick-pills"></div>
-          </div>
+        <!-- Shop Quick Filter Pills -->
+        <div class="space-y-1.5">
+          <div class="text-xs font-bold text-slate-600">ตัวกรองร้านค้า / ช่องทางขายด่วน:</div>
+          <div id="order-shop-quick-pills" class="flex flex-wrap items-center gap-1.5"></div>
+        </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <input id="order-search-input" type="text" oninput="renderOrdersTable()" placeholder="ค้นหาเลขออเดอร์, ร้านค้า, ชื่อลูกค้า, Tracking, สินค้า..." class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-            <select id="order-shop-filter" onchange="selectOrderShopFilter(this.value)" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-              <option value="">ทุกร้านค้า / ช่องทางขาย</option>
-            </select>
-            <select id="order-status-filter" onchange="renderOrdersTable()" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-              <option value="">ทุกสถานะการตัดสต็อก</option>
-              <option value="PENDING">รอตัดสต็อก</option>
-              <option value="CONFIRMED">ตัดสต็อกแล้ว</option>
-              <option value="CANCELLED">ยกเลิก / คืนสินค้า</option>
-            </select>
-          </div>
+        <!-- Search & Filters -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <input id="order-search-input" type="text" oninput="renderOrdersTable()" placeholder="ค้นหาเลขออเดอร์, ชื่อผู้รับ, เลขพัสดุ, SKU หรือชื่อสินค้า..." class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
+          <select id="order-shop-filter" onchange="updateOrderShopFilter(); renderOrdersTable();" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white">
+            <option value="">ทุกร้านค้า / ช่องทางขาย</option>
+          </select>
+          <select id="order-status-filter" onchange="renderOrdersTable()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white">
+            <option value="">ทุกสถานะการตัดสต็อก</option>
+            <option value="PENDING">รอตัดสต็อก</option>
+            <option value="CONFIRMED">ตัดสต็อกแล้ว</option>
+            <option value="CANCELLED">ยกเลิก / คืนสินค้า</option>
+          </select>
         </div>
 
         <!-- Orders Table -->
-        <div class="overflow-x-auto rounded-xl border border-slate-200">
-          <table class="w-full text-left border-collapse text-xs sm:text-sm">
-            <thead>
-              <tr class="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold">
-                <th class="py-3 px-3">เลขออเดอร์ / วันที่</th>
-                <th class="py-3 px-3">ร้านค้า / ช่องทาง</th>
-                <th class="py-3 px-3">ลูกค้า & ข้อมูลจัดส่ง</th>
-                <th class="py-3 px-3">รายการสินค้า</th>
-                <th class="py-3 px-3 text-right">ยอดรวม (฿)</th>
-                <th class="py-3 px-3 text-center">สถานะสต็อก</th>
-                <th class="py-3 px-3 text-center">จัดการ</th>
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse">
+            <thead class="bg-slate-100 text-slate-700 text-xs font-bold border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-3">เลขออเดอร์ / วันที่</th>
+                <th class="py-2.5 px-3">ร้านค้า / ช่องทาง</th>
+                <th class="py-2.5 px-3">ผู้รับ / ขนส่ง</th>
+                <th class="py-2.5 px-3">รายการสินค้า</th>
+                <th class="py-2.5 px-3 text-right">ยอดรวม (บาท)</th>
+                <th class="py-2.5 px-3 text-center">สถานะ</th>
+                <th class="py-2.5 px-3 text-center">จัดการ</th>
               </tr>
             </thead>
-            <tbody id="orders-table-body" class="divide-y divide-slate-100 bg-white"></tbody>
+            <tbody id="orders-table-body" class="divide-y divide-slate-200 text-xs sm:text-sm bg-white">
+              <tr><td colspan="7" class="py-8 text-center text-slate-400">กำลังโหลดข้อมูล...</td></tr>
+            </tbody>
           </table>
         </div>
       </div>
@@ -249,78 +219,71 @@
     <!-- PART 2: STOCK INVENTORY                                               -->
     <!-- ===================================================================== -->
     <section id="panel-stock" class="hidden space-y-4">
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-5">
-        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pb-4 border-b border-slate-100">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-base sm:text-lg font-bold text-slate-900">2.2 คลังสินค้าคงเหลือ (stock DGS26)</h2>
-            <p class="text-xs text-slate-500">เคลียร์ข้อมูลตัวอย่างออกแล้ว พร้อมนำเข้าสต็อกจริงผ่านเทมเพลต (.xlsx) หรือคีย์เพิ่มสินค้าและส่งขึ้น Google Sheets</p>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900">2. คลังสินค้าคงเหลือ</h2>
+            <p class="text-xs text-slate-500">เพิ่มรหัส SKU / แบรนด์ใหม่ ปรับยอดสต็อก หรืออัปโหลดไฟล์สต็อกใหม่ขึ้น Google Sheets</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="downloadStockImportTemplate()" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 border border-slate-300 hover:bg-slate-200 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
-              <span>📄</span>
-              <span>เทมเพลตสต็อก (.xlsx)</span>
+            <button type="button" onclick="downloadStockImportTemplate()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 text-xs font-semibold">
+              ดาวน์โหลดเทมเพลต Stock (.xlsx)
             </button>
-            <button type="button" onclick="openAddSkuModal()" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 text-xs sm:text-sm font-semibold shadow-xs transition flex items-center gap-1.5">
-              <span>➕</span>
-              <span>เพิ่มรหัสสินค้าใหม่ (SKU)</span>
+            <button type="button" onclick="exportStockOnlyExcel()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 text-xs font-semibold">
+              ส่งออกสต็อก (.xlsx)
             </button>
-            <button type="button" onclick="exportStockOnlyExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 text-xs sm:text-sm font-semibold shadow-xs transition flex items-center gap-1.5">
-              <span>📥</span>
-              <span>ดาวน์โหลดไฟล์สต็อก (.xlsx)</span>
+            <button type="button" onclick="openAddSkuModal()" class="px-3 py-2 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 text-xs font-bold">
+              + เพิ่มรหัสสินค้า (SKU)
             </button>
-            <button type="button" onclick="document.getElementById('stock-overwrite-file-input').click()" class="px-3.5 py-2 rounded-xl bg-amber-500 text-white hover:bg-amber-600 text-xs sm:text-sm font-semibold shadow-xs transition flex items-center gap-1.5">
-              <span>🔄</span>
-              <span>อัปโหลดสต็อกเข้า Google Sheets</span>
-            </button>
-            <input id="stock-overwrite-file-input" type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleStockOverwriteSelected(event)" />
+            <label class="px-3 py-2 rounded-xl bg-amber-600 text-white hover:bg-amber-700 text-xs font-bold cursor-pointer">
+              อัปเดตไฟล์สต็อก (.xlsx)
+              <input type="file" id="stock-overwrite-file-input" accept=".xlsx,.xls,.csv" onchange="handleStockOverwriteSelected(event)" class="hidden" />
+            </label>
           </div>
         </div>
 
-        <!-- Quick Scan / Add Stock Bar -->
-        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 my-4">
-          <div class="text-xs font-bold text-slate-700 mb-2">คีย์ด่วน / ปรับยอดสต็อกเข้า-ออกตามบาร์โค้ดหรือ SKU</div>
-          <div class="grid grid-cols-1 sm:grid-cols-5 gap-2">
-            <input id="quick-stock-code" type="text" list="stock-sku-datalist" placeholder="สแกนบาร์โค้ด / พิมพ์รหัส SKU" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm" />
-            <datalist id="stock-sku-datalist"></datalist>
-            <input id="quick-stock-brand" type="text" list="brand-datalist" placeholder="แบรนด์ (เลือกหรือพิมพ์ใหม่)" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm" />
-            <datalist id="brand-datalist"></datalist>
-            <input id="quick-stock-qty" type="number" value="1" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm" placeholder="จำนวน (+ หรือ -)" />
-            <input id="quick-stock-note" type="text" placeholder="หมายเหตุ เช่น รับเข้าคลัง" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm" />
-            <button type="button" onclick="applyQuickStockAdjust()" class="px-4 py-2 rounded-xl bg-slate-900 text-white hover:bg-slate-800 text-xs sm:text-sm font-semibold transition">
-              บันทึกปรับยอดสต็อก
-            </button>
-          </div>
+        <!-- Quick Stock Adjust Bar -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 grid grid-cols-1 sm:grid-cols-5 gap-2 items-center text-xs">
+          <input id="quick-stock-code" list="stock-sku-datalist" type="text" placeholder="บาร์โค้ด หรือรหัส SKU..." class="px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+          <input id="quick-stock-brand" list="brand-datalist" type="text" placeholder="แบรนด์ (พิมพ์ใหม่ได้)..." class="px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+          <input id="quick-stock-qty" type="number" value="1" placeholder="จำนวน (+/-)" class="px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+          <input id="quick-stock-note" type="text" placeholder="หมายเหตุการปรับยอด..." class="px-3 py-2 rounded-xl border border-slate-300 bg-white" />
+          <button type="button" onclick="applyQuickStockAdjust()" class="px-3 py-2 rounded-xl bg-slate-900 text-white hover:bg-slate-800 font-bold">
+            บันทึกปรับยอดด่วน
+          </button>
         </div>
 
-        <!-- Stock Filters -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
-          <input id="stock-search-input" type="text" oninput="renderStockTable()" placeholder="ค้นหาบาร์โค้ด, SKU, ชื่อสินค้า..." class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          <select id="stock-brand-filter" onchange="renderStockTable()" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        <!-- Stock Search & Filters -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <input id="stock-search-input" type="text" oninput="renderStockTable()" placeholder="ค้นหารหัส SKU, บาร์โค้ด, ชื่อสินค้า หรือแบรนด์..." class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
+          <select id="stock-brand-filter" onchange="renderStockTable()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white">
             <option value="">ทุกแบรนด์สินค้า</option>
           </select>
-          <select id="stock-alert-filter" onchange="renderStockTable()" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            <option value="">แสดงสถานะสต็อกทั้งหมด</option>
-            <option value="LOW">เฉพาะสินค้าใกล้หมด (≤ จุดสั่งซื้อ)</option>
-            <option value="OUT">เฉพาะสินค้าหมดสต็อก (0)</option>
+          <select id="stock-alert-filter" onchange="renderStockTable()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white">
+            <option value="">ทุกระดับสต็อก</option>
+            <option value="LOW">ใกล้หมด (≤ จุดสั่งซื้อ)</option>
+            <option value="OUT">สินค้าหมด (0 ชิ้น)</option>
           </select>
         </div>
 
         <!-- Stock Table -->
-        <div class="overflow-x-auto rounded-xl border border-slate-200">
-          <table class="w-full text-left border-collapse text-xs sm:text-sm">
-            <thead>
-              <tr class="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold">
-                <th class="py-3 px-3">#</th>
-                <th class="py-3 px-3">บาร์โค้ด / SKU</th>
-                <th class="py-3 px-3">แบรนด์</th>
-                <th class="py-3 px-3">ชื่อสินค้า</th>
-                <th class="py-3 px-3 text-right">ราคาขาย (฿)</th>
-                <th class="py-3 px-3 text-right">คงเหลือพร้อมขาย</th>
-                <th class="py-3 px-3 text-right">Stock DGS ตัดออนไลน์</th>
-                <th class="py-3 px-3 text-center">ปรับยอดด่วน</th>
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse">
+            <thead class="bg-slate-100 text-slate-700 text-xs font-bold border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-3">#</th>
+                <th class="py-2.5 px-3">รหัส SKU / บาร์โค้ด</th>
+                <th class="py-2.5 px-3">แบรนด์</th>
+                <th class="py-2.5 px-3">ชื่อสินค้า</th>
+                <th class="py-2.5 px-3 text-right">ราคาขาย</th>
+                <th class="py-2.5 px-3 text-right">พร้อมขาย</th>
+                <th class="py-2.5 px-3 text-right">คงเหลือ</th>
+                <th class="py-2.5 px-3 text-center">ปรับด่วน</th>
               </tr>
             </thead>
-            <tbody id="stock-table-body" class="divide-y divide-slate-100 bg-white"></tbody>
+            <tbody id="stock-table-body" class="divide-y divide-slate-200 text-xs sm:text-sm bg-white">
+              <tr><td colspan="8" class="py-8 text-center text-slate-400">กำลังโหลดข้อมูล...</td></tr>
+            </tbody>
           </table>
         </div>
       </div>
@@ -332,202 +295,158 @@
     <section id="panel-tax" class="hidden space-y-4">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <!-- Left Form -->
-        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-5 space-y-4 h-fit">
-          <div class="border-b border-slate-100 pb-3">
-            <h2 class="text-base sm:text-lg font-bold text-slate-900">3.1 ตั้งค่าหัวเอกสาร & ออกใบกำกับภาษี</h2>
-            <p class="text-xs text-slate-500">ข้อมูลบริษัทตั้งต้นเป็น บริษัท ดิจิตอลเซิร์ฟ จำกัด และรองรับแนบไฟล์โลโก้</p>
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-extrabold text-slate-900">3. ตั้งค่าใบกำกับภาษี A4</h2>
+              <p class="text-xs text-slate-500">ข้อมูลผู้ออกเอกสาร ผู้ซื้อ โลโก้ และคำนวณ VAT 7%</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="saveCurrentTaxInvoice()" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 text-xs font-bold">
+                บันทึกขึ้นระบบ
+              </button>
+              <button type="button" onclick="printTaxInvoiceAndLog()" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 text-xs font-bold">
+                พิมพ์ A4
+              </button>
+            </div>
           </div>
 
-          <!-- Company & Logo Settings -->
-          <div class="space-y-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-slate-700">โลโก้บริษัทบนหัวใบกำกับภาษี</span>
-              <div class="flex items-center gap-1.5">
-                <button type="button" onclick="document.getElementById('company-logo-input').click()" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">
+          <div class="space-y-3 text-xs">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <div class="font-bold text-slate-800">ข้อมูลผู้ออกใบกำกับภาษี (บริษัท ดิจิตอลเซิร์ฟ จำกัด)</div>
+              <input id="tax-seller-name" type="text" oninput="syncCompanyInfoFromTaxForm()" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold" />
+              <textarea id="tax-seller-address" rows="2" oninput="syncCompanyInfoFromTaxForm()" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white"></textarea>
+              <input id="tax-seller-taxid" type="text" oninput="syncCompanyInfoFromTaxForm()" placeholder="เลขประจำตัวผู้เสียภาษีอากร" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white" />
+              <div class="flex flex-wrap items-center gap-2 pt-1">
+                <label class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 font-semibold cursor-pointer">
                   แนบไฟล์โลโก้
-                </button>
-                <button type="button" onclick="clearCompanyLogo()" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-600 text-xs hover:bg-slate-100">
+                  <input type="file" accept="image/*" onchange="handleCompanyLogoUpload(event)" class="hidden" />
+                </label>
+                <button type="button" onclick="clearCompanyLogo()" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 font-semibold">
                   ล้างโลโก้
                 </button>
               </div>
-              <input id="company-logo-input" type="file" accept="image/*" class="hidden" onchange="handleCompanyLogoUpload(event)" />
             </div>
 
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1">ชื่อบริษัทผู้ออกใบกำกับภาษี</label>
-              <input id="tax-seller-name" type="text" oninput="syncCompanyInfoFromTaxForm()" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1">ที่อยู่และเบอร์โทรติดต่อ</label>
-              <textarea id="tax-seller-address" rows="2" oninput="syncCompanyInfoFromTaxForm()" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs"></textarea>
-            </div>
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1">เลขประจำตัวผู้เสียภาษี (บริษัท)</label>
-              <input id="tax-seller-taxid" type="text" oninput="syncCompanyInfoFromTaxForm()" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
-            </div>
-          </div>
-
-          <!-- Document & Buyer Info -->
-          <div class="grid grid-cols-2 gap-2.5">
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1">เลขที่ใบกำกับภาษี</label>
-              <input id="tax-doc-no" type="text" oninput="renderTaxPreview()" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1">วันที่เอกสาร</label>
-              <input id="tax-doc-date" type="date" onchange="renderTaxPreview()" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1">อ้างอิงเลขออเดอร์</label>
-              <input id="tax-order-ref" type="text" oninput="renderTaxPreview()" placeholder="เช่น ORD-20261211-01" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs" />
-            </div>
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1">การคำนวณ VAT 7%</label>
-              <select id="tax-vat-mode" onchange="renderTaxPreview()" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs">
-                <option value="INC">ราคารวม VAT 7% แล้ว (Included)</option>
-                <option value="EXC">ราคาไม่รวม VAT 7% (Excluded)</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="space-y-2">
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1">ชื่อลูกค้า / บริษัทผู้ซื้อ</label>
-              <input id="tax-buyer-name" type="text" oninput="renderTaxPreview()" placeholder="ระบุชื่อลูกค้าหรือบริษัทผู้ซื้อ" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs" />
-            </div>
             <div class="grid grid-cols-2 gap-2">
               <div>
-                <label class="block text-[11px] font-semibold text-slate-600 mb-1">เลขประจำตัวผู้เสียภาษีผู้ซื้อ</label>
-                <input id="tax-buyer-id" type="text" oninput="renderTaxPreview()" placeholder="01055XXXXXXXX" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs" />
+                <label class="block font-semibold text-slate-700 mb-1">เลขที่เอกสาร</label>
+                <input id="tax-doc-no" type="text" oninput="renderTaxPreview()" class="w-full px-3 py-1.5 rounded-lg border border-slate-300" />
               </div>
               <div>
-                <label class="block text-[11px] font-semibold text-slate-600 mb-1">สาขา</label>
-                <input id="tax-buyer-branch" type="text" value="สำนักงานใหญ่" oninput="renderTaxPreview()" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs" />
+                <label class="block font-semibold text-slate-700 mb-1">วันที่ออกเอกสาร</label>
+                <input id="tax-doc-date" type="date" oninput="renderTaxPreview()" class="w-full px-3 py-1.5 rounded-lg border border-slate-300" />
               </div>
             </div>
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1">ที่อยู่ผู้ซื้อ</label>
-              <textarea id="tax-buyer-address" rows="2" oninput="renderTaxPreview()" placeholder="ที่อยู่สำหรับออกใบกำกับภาษี" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs"></textarea>
-            </div>
-          </div>
 
-          <div class="flex flex-wrap items-center gap-2 pt-2">
-            <button type="button" onclick="printTaxInvoiceAndLog()" class="flex-1 px-4 py-2.5 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 text-xs sm:text-sm font-bold shadow-xs transition">
-              🖨️ พิมพ์ใบกำกับภาษี A4
-            </button>
-            <button type="button" onclick="saveCurrentTaxInvoice()" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 text-xs sm:text-sm font-bold shadow-xs transition">
-              💾 บันทึกประวัติ
-            </button>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">เลขอ้างอิงออเดอร์</label>
+                <input id="tax-order-ref" type="text" oninput="renderTaxPreview()" class="w-full px-3 py-1.5 rounded-lg border border-slate-300" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-700 mb-1">รูปแบบ VAT 7%</label>
+                <select id="tax-vat-mode" onchange="renderTaxPreview()" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white">
+                  <option value="INC">รวม VAT 7% แล้ว (VAT Included)</option>
+                  <option value="EXC">ยังไม่รวม VAT 7% (VAT Excluded)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <div class="font-bold text-slate-800">ข้อมูลผู้ซื้อ / ลูกค้า</div>
+              <input id="tax-buyer-name" type="text" oninput="renderTaxPreview()" placeholder="ชื่อลูกค้า / ชื่อบริษัทผู้ซื้อ" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white" />
+              <div class="grid grid-cols-2 gap-2">
+                <input id="tax-buyer-id" type="text" oninput="renderTaxPreview()" placeholder="เลขผู้เสียภาษีผู้ซื้อ" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white" />
+                <input id="tax-buyer-branch" type="text" oninput="renderTaxPreview()" placeholder="สาขา (เช่น สำนักงานใหญ่)" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white" />
+              </div>
+              <textarea id="tax-buyer-address" rows="2" oninput="renderTaxPreview()" placeholder="ที่อยู่ผู้ซื้อ" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white"></textarea>
+            </div>
           </div>
         </div>
 
         <!-- Right A4 Preview -->
         <div class="lg:col-span-7 overflow-x-auto">
           <div id="tax-a4-print-area" class="font-sarabun bg-white border border-slate-300 rounded-xl shadow-md p-6 sm:p-8 mx-auto max-w-[210mm] text-slate-900">
-            <!-- Header with Logo & Company Info -->
             <div class="flex items-start justify-between gap-4 border-b-2 border-slate-800 pb-4">
-              <div class="flex items-start gap-3.5">
-                <div id="a4-logo-box" class="w-16 h-16 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-center overflow-hidden shrink-0">
+              <div class="flex items-start gap-3">
+                <div id="a4-logo-box" class="w-14 h-14 rounded-lg border border-slate-300 flex items-center justify-center shrink-0 overflow-hidden bg-slate-50">
                   <span class="text-sm font-extrabold text-indigo-700">DGS</span>
                 </div>
                 <div>
-                  <h3 id="a4-seller-name" class="text-lg font-bold text-slate-900 leading-snug">บริษัท ดิจิตอลเซิร์ฟ จำกัด</h3>
-                  <p id="a4-seller-address" class="text-xs text-slate-700 leading-relaxed mt-0.5">
-                    163 รามคำแหง 24 แยก 34 หัวหมาก บางกะปิ กรุงเทพมหานคร 10240 โทร : 02-719-0120 โทรสาร : 02-719-0121
-                  </p>
-                  <p id="a4-seller-taxid" class="text-xs font-semibold text-slate-800 mt-1">
-                    เลขประจำตัวผู้เสียภาษีอากร: 0105548000000 (สำนักงานใหญ่)
-                  </p>
+                  <h3 id="a4-seller-name" class="text-base sm:text-lg font-extrabold text-slate-900">บริษัท ดิจิตอลเซิร์ฟ จำกัด</h3>
+                  <p id="a4-seller-address" class="text-xs text-slate-700 leading-relaxed mt-0.5">163 รามคำแหง 24 แยก 34 หัวหมาก บางกะปิ กรุงเทพมหานคร 10240 โทร : 02-719-0120 โทรสาร : 02-719-0121</p>
+                  <p id="a4-seller-taxid" class="text-xs font-semibold text-slate-800 mt-1">เลขประจำตัวผู้เสียภาษีอากร: 0105548000000 (สำนักงานใหญ่)</p>
                 </div>
               </div>
               <div class="text-right shrink-0">
-                <div class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold tracking-wide">
-                  ใบกำกับภาษี / ใบเสร็จรับเงิน
-                </div>
-                <div class="text-[11px] font-semibold text-slate-500 mt-1">TAX INVOICE / RECEIPT</div>
-                <div class="text-xs mt-2">
-                  <span class="text-slate-500">เลขที่:</span>
-                  <strong id="a4-doc-no" class="text-slate-900">IV202612-0001</strong>
-                </div>
-                <div class="text-xs">
-                  <span class="text-slate-500">วันที่:</span>
-                  <strong id="a4-doc-date" class="text-slate-900">11/12/2026</strong>
-                </div>
+                <div class="text-base font-extrabold text-slate-900">ใบกำกับภาษี / ใบเสร็จรับเงิน</div>
+                <div class="text-xs font-semibold text-slate-500">TAX INVOICE / RECEIPT</div>
               </div>
             </div>
 
-            <!-- Buyer Box -->
-            <div class="grid grid-cols-12 gap-3 border border-slate-300 rounded-lg p-3 my-4 text-xs">
-              <div class="col-span-8 space-y-1">
-                <div><span class="text-slate-500 font-semibold">นามผู้ซื้อ:</span> <span id="a4-buyer-name" class="font-bold text-slate-900">ลูกค้าทั่วไป</span></div>
-                <div><span class="text-slate-500 font-semibold">ที่อยู่:</span> <span id="a4-buyer-address" class="text-slate-800">-</span></div>
-                <div>
-                  <span class="text-slate-500 font-semibold">เลขประจำตัวผู้เสียภาษี:</span>
-                  <span id="a4-buyer-id" class="text-slate-800">-</span>
-                  <span class="ml-2 text-slate-500 font-semibold">สาขา:</span>
-                  <span id="a4-buyer-branch" class="text-slate-800">สำนักงานใหญ่</span>
-                </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 py-3.5 border-b border-slate-300 text-xs">
+              <div class="space-y-1">
+                <div><span class="font-bold">ผู้ซื้อ / ลูกค้า:</span> <span id="a4-buyer-name">ลูกค้าทั่วไป</span></div>
+                <div><span class="font-bold">เลขประจำตัวผู้เสียภาษี:</span> <span id="a4-buyer-id">-</span> <span class="ml-2 font-bold">สาขา:</span> <span id="a4-buyer-branch">สำนักงานใหญ่</span></div>
+                <div><span class="font-bold">ที่อยู่:</span> <span id="a4-buyer-address">-</span></div>
               </div>
-              <div class="col-span-4 border-l border-slate-200 pl-3 space-y-1">
-                <div><span class="text-slate-500 font-semibold">อ้างอิงออเดอร์:</span></div>
-                <div id="a4-order-ref" class="font-bold text-indigo-700">-</div>
-                <div class="pt-1"><span class="text-slate-500 font-semibold">เงื่อนไขชำระเงิน:</span> โอนชำระ / ออนไลน์</div>
+              <div class="space-y-1 sm:text-right">
+                <div><span class="font-bold">เลขที่เอกสาร:</span> <span id="a4-doc-no" class="font-mono font-bold">IV202612-0001</span></div>
+                <div><span class="font-bold">วันที่ออกเอกสาร:</span> <span id="a4-doc-date">-</span></div>
+                <div><span class="font-bold">เลขอ้างอิงออเดอร์:</span> <span id="a4-order-ref" class="font-mono">-</span></div>
               </div>
             </div>
 
-            <!-- Items Table -->
-            <table class="w-full border-collapse border border-slate-300 text-xs">
-              <thead>
-                <tr class="bg-slate-100 text-slate-800 font-bold">
-                  <th class="border border-slate-300 py-2 px-2 text-center w-10">ลำดับ</th>
-                  <th class="border border-slate-300 py-2 px-2 text-left w-28">รหัสสินค้า</th>
-                  <th class="border border-slate-300 py-2 px-2 text-left">รายการสินค้า</th>
-                  <th class="border border-slate-300 py-2 px-2 text-center w-16">จำนวน</th>
-                  <th class="border border-slate-300 py-2 px-2 text-right w-24">ราคา/หน่วย</th>
-                  <th class="border border-slate-300 py-2 px-2 text-right w-24">จำนวนเงิน</th>
-                </tr>
-              </thead>
-              <tbody id="a4-items-tbody"></tbody>
-            </table>
+            <div class="mt-4 overflow-x-auto">
+              <table class="w-full border-collapse border border-slate-300 text-xs">
+                <thead class="bg-slate-100">
+                  <tr>
+                    <th class="border border-slate-300 py-2 px-2 w-10 text-center">ลำดับ</th>
+                    <th class="border border-slate-300 py-2 px-2 text-left">รหัสสินค้า</th>
+                    <th class="border border-slate-300 py-2 px-2 text-left">รายการสินค้า</th>
+                    <th class="border border-slate-300 py-2 px-2 text-center w-16">จำนวน</th>
+                    <th class="border border-slate-300 py-2 px-2 text-right w-24">ราคา/หน่วย</th>
+                    <th class="border border-slate-300 py-2 px-2 text-right w-28">จำนวนเงิน</th>
+                  </tr>
+                </thead>
+                <tbody id="a4-items-tbody">
+                  <tr><td colspan="6" class="border border-slate-300 py-6 text-center text-slate-400">ยังไม่มีรายการสินค้า</td></tr>
+                </tbody>
+              </table>
+            </div>
 
-            <!-- Totals -->
-            <div class="grid grid-cols-12 gap-4 mt-4 text-xs">
-              <div class="col-span-7 flex flex-col justify-between">
-                <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
-                  <span class="text-slate-500 font-semibold">จำนวนเงินตัวอักษร:</span>
-                  <div id="a4-thai-baht-text" class="font-bold text-slate-900 mt-0.5">(ศูนย์บาทถ้วน)</div>
-                </div>
-                <p class="text-[11px] text-slate-500 mt-3">
-                  * ใบกำกับภาษีฉบับนี้จะสมบูรณ์เมื่อบริษัทได้รับชำระเงินเรียบร้อยแล้ว
-                </p>
+            <div class="mt-4 grid grid-cols-1 sm:grid-cols-12 gap-4 items-end text-xs">
+              <div class="sm:col-span-7 bg-slate-50 border border-slate-300 rounded-lg p-3">
+                <div class="font-bold text-slate-700">จำนวนเงินตัวอักษร:</div>
+                <div id="a4-thai-baht-text" class="text-sm font-extrabold text-slate-900 mt-1">(ศูนย์บาทถ้วน)</div>
               </div>
-              <div class="col-span-5 border border-slate-300 rounded-lg overflow-hidden">
-                <div class="flex justify-between px-3 py-1.5 border-b border-slate-200">
-                  <span class="text-slate-600">มูลค่าสินค้าก่อนภาษี</span>
-                  <span id="a4-subtotal" class="font-semibold">0.00</span>
+              <div class="sm:col-span-5 space-y-1.5">
+                <div class="flex justify-between py-1 border-b border-slate-200">
+                  <span class="font-semibold text-slate-700">มูลค่าสินค้าก่อน VAT:</span>
+                  <span id="a4-subtotal" class="font-bold">0.00</span>
                 </div>
-                <div class="flex justify-between px-3 py-1.5 border-b border-slate-200">
-                  <span class="text-slate-600">ภาษีมูลค่าเพิ่ม 7%</span>
-                  <span id="a4-vat" class="font-semibold">0.00</span>
+                <div class="flex justify-between py-1 border-b border-slate-200">
+                  <span class="font-semibold text-slate-700">ภาษีมูลค่าเพิ่ม (VAT 7%):</span>
+                  <span id="a4-vat" class="font-bold">0.00</span>
                 </div>
-                <div class="flex justify-between px-3 py-2 bg-slate-900 text-white font-bold">
-                  <span>จำนวนเงินรวมทั้งสิ้น</span>
+                <div class="flex justify-between py-1.5 border-b-2 border-slate-800 text-sm font-extrabold text-slate-900">
+                  <span>ยอดเงินสุทธิ (บาท):</span>
                   <span id="a4-grandtotal">0.00</span>
                 </div>
               </div>
             </div>
 
-            <!-- Signatures -->
-            <div class="grid grid-cols-2 gap-8 mt-10 pt-4 text-xs text-center">
+            <div class="mt-10 pt-4 grid grid-cols-2 gap-8 text-center text-xs">
               <div>
-                <div class="border-b border-dotted border-slate-400 h-8 w-48 mx-auto"></div>
-                <div class="mt-1.5 font-semibold text-slate-700">ผู้รับสินค้า / ผู้รับเอกสาร</div>
-                <div class="text-[11px] text-slate-500">วันที่ ____/____/________</div>
+                <div class="border-b border-dotted border-slate-500 h-8"></div>
+                <div class="mt-1.5 font-semibold">ผู้รับสินค้า / ผู้รับบริการ</div>
+                <div class="text-slate-500 text-[11px]">วันที่ ____/____/______</div>
               </div>
               <div>
-                <div class="border-b border-dotted border-slate-400 h-8 w-48 mx-auto"></div>
-                <div class="mt-1.5 font-semibold text-slate-700">ผู้รับมอบอำนาจลงนาม (บริษัท ดิจิตอลเซิร์ฟ จำกัด)</div>
-                <div class="text-[11px] text-slate-500">วันที่ ____/____/________</div>
+                <div class="border-b border-dotted border-slate-500 h-8"></div>
+                <div class="mt-1.5 font-semibold">ผู้มีอำนาจลงนาม / ผู้ออกเอกสาร</div>
+                <div class="text-slate-500 text-[11px]">วันที่ ____/____/______</div>
               </div>
             </div>
           </div>
@@ -536,306 +455,281 @@
     </section>
 
     <!-- ===================================================================== -->
-    <!-- PART 4: ALL ACTIONS AUDIT TRAIL & DRIVE BACKUP                       -->
+    <!-- PART 4: ACTIVITY AUDIT LOG                                            -->
     <!-- ===================================================================== -->
     <section id="panel-audit" class="hidden space-y-4">
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-5">
-        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pb-4 border-b border-slate-100">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-base sm:text-lg font-bold text-slate-900">4.1 บันทึกทุกการกระทำในระบบ (Full Action Audit Log)</h2>
-            <p class="text-xs text-slate-500">เก็บทุกเหตุการณ์ที่เกิดขึ้นบนเว็บแอป ทั้งนำเข้าออเดอร์ คีย์ออเดอร์ ตัดสต็อก ปรับยอดสต็อก เพิ่ม SKU อัปเดตไฟล์สต็อก ใบกำกับภาษี และซิงก์/แบคอัพ พร้อมส่งขึ้น Google Sheets (`Activity_Audit_Log`) และแยกโฟลเดอร์บน Google Drive (`06_Activity_Audit_Log`)</p>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900">4. บันทึกทุกการกระทำ (Activity Audit Log)</h2>
+            <p id="audit-last-backup-info" class="text-xs text-slate-500">บันทึกเหตุการณ์ทั้งหมดเพื่อซิงก์ขึ้น Google Sheets และแบคอัพแยกโฟลเดอร์บน Google Drive</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-sky-50 border border-sky-200 text-xs font-semibold text-sky-900 cursor-pointer">
-              <input id="auto-sync-on-action-checkbox" type="checkbox" onchange="toggleAutoSyncOnAction(this.checked)" class="rounded border-sky-300 text-sky-600 focus:ring-sky-500" />
-              <span>ซิงก์ขึ้น Sheets & Drive อัตโนมัติเมื่อมีการกระทำ</span>
-            </label>
-            <button type="button" onclick="exportAuditLogCsv()" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 text-xs sm:text-sm font-semibold shadow-xs transition">
-              📥 ดาวน์โหลดบันทึกการกระทำ (.csv)
+            <button type="button" onclick="exportAuditLogCsv()" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 text-xs font-semibold">
+              ดาวน์โหลด Audit Log (.xlsx)
             </button>
-            <button type="button" onclick="syncBackupNowToCloud()" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 text-xs sm:text-sm font-semibold shadow-xs transition">
-              ☁️ ส่งขึ้น Sheets & แยกโฟลเดอร์ Drive ทันที
+            <button type="button" onclick="syncBackupNowToCloud()" class="px-3 py-2 rounded-xl bg-amber-600 text-white hover:bg-amber-700 text-xs font-bold">
+              แบคอัพขึ้น Sheets & Drive ตอนนี้
             </button>
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 my-4">
-          <input id="audit-search-input" type="text" oninput="renderAuditLogTable()" placeholder="ค้นหาประเภทการกระทำ, เลขอ้างอิง, รายละเอียด, ผู้ใช้งาน..." class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          <select id="audit-category-filter" onchange="renderAuditLogTable()" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            <option value="">ทุกหมวดหมู่การกระทำ</option>
-            <option value="ORDER">ออเดอร์ & นำเข้าไฟล์ Order</option>
-            <option value="STOCK">สต็อกสินค้า & อัปเดตไฟล์สต็อก</option>
-            <option value="TAX">ใบกำกับภาษี A4 & ข้อมูลบริษัท</option>
-            <option value="CLOUD_BACKUP">ซิงก์ Google Sheets & แบคอัพ Drive</option>
-            <option value="SYSTEM">ระบบ / กู้คืน / รีเซ็ต</option>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input id="audit-search-input" type="text" oninput="renderAuditLogTable()" placeholder="ค้นหาการกระทำ, เลขอ้างอิง, รายละเอียด หรือผู้ปฏิบัติงาน..." class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
+          <select id="audit-category-filter" onchange="renderAuditLogTable()" class="px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white">
+            <option value="">ทุกหมวดหมู่</option>
+            <option value="ORDER">ORDER</option>
+            <option value="STOCK">STOCK</option>
+            <option value="TAX">TAX</option>
+            <option value="CLOUD_BACKUP">CLOUD_BACKUP</option>
+            <option value="SYSTEM">SYSTEM</option>
           </select>
-          <div id="audit-last-backup-info" class="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 flex items-center">
-            ยังไม่มีการส่งออกแบคอัพไปยัง Google Drive ในรอบนี้
-          </div>
         </div>
 
-        <div class="overflow-x-auto rounded-xl border border-slate-200">
-          <table class="w-full text-left border-collapse text-xs sm:text-sm">
-            <thead>
-              <tr class="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold">
-                <th class="py-3 px-3">วัน-เวลา</th>
-                <th class="py-3 px-3">ผู้ใช้งาน / เครื่อง</th>
-                <th class="py-3 px-3">หมวด / การกระทำ</th>
-                <th class="py-3 px-3">เลขอ้างอิง</th>
-                <th class="py-3 px-3">รายละเอียดการเปลี่ยนแปลง</th>
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse">
+            <thead class="bg-slate-100 text-slate-700 text-xs font-bold border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-3">เวลา</th>
+                <th class="py-2.5 px-3">ผู้ใช้งาน/เครื่อง</th>
+                <th class="py-2.5 px-3">หมวด / การกระทำ</th>
+                <th class="py-2.5 px-3">เลขอ้างอิง</th>
+                <th class="py-2.5 px-3">รายละเอียด</th>
               </tr>
             </thead>
-            <tbody id="audit-log-table-body" class="divide-y divide-slate-100 bg-white"></tbody>
+            <tbody id="audit-log-table-body" class="divide-y divide-slate-200 text-xs sm:text-sm bg-white">
+              <tr><td colspan="5" class="py-8 text-center text-slate-400">ยังไม่มีรายการบันทึกการกระทำ</td></tr>
+            </tbody>
           </table>
         </div>
       </div>
     </section>
   </main>
 
-  <!-- ======================================================================= -->
-  <!-- MODAL 1: เลือกร้านค้าก่อนนำเข้าไฟล์ Order (.xlsx)                        -->
-  <!-- ======================================================================= -->
-  <div id="modal-import-order-shop" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+  <!-- Datalists -->
+  <datalist id="brand-datalist"></datalist>
+  <datalist id="stock-sku-datalist"></datalist>
+  <input type="file" id="order-file-input" accept=".xlsx,.xls,.csv" onchange="handleOrderFileSelected(event)" class="hidden" />
+  <input type="file" id="restore-json-input" accept=".json" onchange="handleRestoreJsonFile(event)" class="hidden" />
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: เลือกร้านค้าก่อนนำเข้าไฟล์ Order                             -->
+  <!-- ===================================================================== -->
+  <div id="modal-import-order-shop" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
-      <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+      <div class="px-5 py-4 bg-indigo-50 border-b border-indigo-200 flex items-center justify-between">
         <div>
-          <h3 class="text-base font-bold text-slate-800">เลือกร้านค้าก่อนนำเข้าไฟล์ Order</h3>
-          <p class="text-xs text-slate-500 mt-0.5">กรุณาระบุร้านค้าหรือช่องทางขายสำหรับไฟล์ออเดอร์ที่กำลังจะนำเข้า</p>
+          <h3 class="text-base font-bold text-indigo-950">เลือกร้านค้าก่อนนำเข้าไฟล์ Order</h3>
+          <p class="text-xs text-indigo-700 mt-0.5">ระบุร้านค้า/ช่องทางขายสำหรับไฟล์ออเดอร์ที่กำลังจะนำเข้า</p>
         </div>
-        <button type="button" onclick="closeOrderImportShopModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/70 flex items-center justify-center text-lg font-bold">×</button>
+        <button type="button" onclick="closeOrderImportShopModal()" class="w-8 h-8 rounded-lg text-indigo-700 hover:bg-indigo-100 flex items-center justify-center text-lg font-bold">×</button>
       </div>
-
-      <div class="p-5 space-y-4">
+      <div class="p-5 space-y-3 text-xs sm:text-sm">
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1.5">1. เลือกร้านค้า / ช่องทางขาย <span class="text-rose-500">*</span></label>
-          <select id="import-order-shop-select" onchange="onImportShopSelectChange()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">ร้านค้า / ช่องทางขาย</label>
+          <select id="import-order-shop-select" onchange="onImportShopSelectChange()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm"></select>
         </div>
-
         <div id="import-order-custom-shop-wrap" class="hidden">
-          <label class="block text-xs font-semibold text-slate-700 mb-1.5">ระบุชื่อร้านค้าใหม่ <span class="text-rose-500">*</span></label>
-          <input id="import-order-custom-shop-input" type="text" placeholder="เช่น Shopee - Astonish Official" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <label class="block text-xs font-semibold text-slate-700 mb-1">พิมพ์ชื่อร้านค้าใหม่</label>
+          <input id="import-order-custom-shop-input" type="text" placeholder="เช่น Shopee - Store Name" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
         </div>
-
-        <div id="import-order-shop-error" class="hidden text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
-          กรุณาเลือกร้านค้าหรือระบุชื่อร้านค้าก่อนเลือกไฟล์ Order
-        </div>
-
-        <div class="rounded-xl bg-amber-50 border border-amber-200/80 px-3.5 py-2.5 text-xs text-amber-800 leading-relaxed">
-          <strong>หมายเหตุ:</strong> ทุกออเดอร์ในไฟล์ที่อัปโหลดรอบนี้จะถูกกำหนดร้านค้าตามที่เลือกไว้ด้านบน (ยกเว้นเลือกใช้ค่าจากในไฟล์)
+        <div id="import-order-shop-error" class="hidden text-xs font-semibold text-rose-600">
+          กรุณาเลือกร้านค้าหรือพิมพ์ชื่อร้านค้าก่อนเลือกไฟล์
         </div>
       </div>
-
-      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
-        <button type="button" onclick="closeOrderImportShopModal()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 text-xs sm:text-sm font-semibold">
-          ยกเลิก
-        </button>
-        <button type="button" onclick="confirmShopAndTriggerOrderFile()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 text-xs sm:text-sm font-semibold shadow-xs flex items-center gap-1.5">
-          <span>📂</span>
-          <span>ยืนยันร้านค้า & เลือกไฟล์ (.xlsx)</span>
-        </button>
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+        <button type="button" onclick="closeOrderImportShopModal()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-semibold">ยกเลิก</button>
+        <button type="button" onclick="confirmShopAndTriggerOrderFile()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 text-xs font-bold">ถัดไป: เลือกไฟล์ Order</button>
       </div>
     </div>
   </div>
 
-  <!-- ======================================================================= -->
-  <!-- MODAL 2: คีย์ออเดอร์ด้วยตัวเอง + ไกด์สินค้าคงคลังตามตัวอักษร               -->
-  <!-- ======================================================================= -->
-  <div id="modal-manual-order" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: คีย์ข้อมูลรายออเดอร์ใหม่ + ไกด์สินค้าคงคลัง                  -->
+  <!-- ===================================================================== -->
+  <div id="modal-manual-order" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl overflow-hidden my-auto">
-      <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+      <div class="px-5 py-4 bg-indigo-50 border-b border-indigo-200 flex items-center justify-between">
         <div>
-          <h3 class="text-base font-bold text-slate-800">คีย์ข้อมูลรายออเดอร์ใหม่เข้าระบบ</h3>
-          <p class="text-xs text-slate-500">ค้นหาสินค้าจากคลังตามชื่อหรือบาร์โค้ด เพื่อเพิ่มเข้าออเดอร์และตัดสต็อกได้ทันที</p>
+          <h3 class="text-base font-bold text-indigo-950">คีย์ข้อมูลรายออเดอร์ใหม่</h3>
+          <p class="text-xs text-indigo-700 mt-0.5">พิมพ์ตัวอักษรชื่อสินค้า บาร์โค้ด หรือรหัส SKU ในไกด์ด้านล่างเพื่อเลือกเพิ่มเข้าออเดอร์</p>
         </div>
-        <button type="button" onclick="closeManualOrderModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200/70 flex items-center justify-center text-lg font-bold">×</button>
+        <button type="button" onclick="closeManualOrderModal()" class="w-8 h-8 rounded-lg text-indigo-700 hover:bg-indigo-100 flex items-center justify-center text-lg font-bold">×</button>
       </div>
 
-      <div class="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
+      <div class="p-5 space-y-4 text-xs sm:text-sm max-h-[78vh] overflow-y-auto">
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">เลขที่ออเดอร์ <span class="text-rose-500">*</span></label>
-            <input id="mo-order-no" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold" />
+            <label class="block text-xs font-semibold text-slate-700 mb-1">เลขที่ออเดอร์</label>
+            <input id="mo-order-no" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">วันที่ออเดอร์</label>
-            <input id="mo-order-date" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
+            <label class="block text-xs font-semibold text-slate-700 mb-1">วันที่สั่งซื้อ</label>
+            <input id="mo-order-date" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">ร้านค้า / ช่องทาง</label>
-            <input id="mo-shop-code" type="text" list="shop-list-datalist" value="LINE OA / Direct" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
-            <datalist id="shop-list-datalist">
-              <option value="Shopee - Astonish Thailand Official"></option>
-              <option value="Shopee - DeHUB Official Store"></option>
-              <option value="Shopee - DigitalServe Official"></option>
-              <option value="Lazada - Astonish Thailand Flagship"></option>
-              <option value="Lazada - DeHUB Official Store"></option>
-              <option value="Lazada - DigitalServe Flagship"></option>
-              <option value="LINE OA / Direct"></option>
-            </datalist>
+            <input id="mo-shop-code" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
           </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อลูกค้า / ผู้รับ</label>
-            <input id="mo-recipient" type="text" placeholder="ระบุชื่อลูกค้า" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
+            <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อผู้รับ / ลูกค้า</label>
+            <input id="mo-recipient" type="text" placeholder="ระบุชื่อลูกค้า" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">ขนส่ง / Tracking No.</label>
-            <input id="mo-tracking" type="text" placeholder="เช่น Flash / TH0123456" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
+            <label class="block text-xs font-semibold text-slate-700 mb-1">เลขติดตามพัสดุ</label>
+            <input id="mo-tracking" type="text" placeholder="ถ้ามี" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">เลขผู้เสียภาษี / สาขา (ถ้ามี)</label>
-            <input id="mo-tax-id" type="text" placeholder="01055XXXXXXXX" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
+            <label class="block text-xs font-semibold text-slate-700 mb-1">เลขผู้เสียภาษี (ถ้ามี)</label>
+            <input id="mo-tax-id" type="text" placeholder="เลข 13 หลัก" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
           </div>
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">ที่อยู่จัดส่ง / ออกใบกำกับภาษี</label>
-          <input id="mo-address" type="text" placeholder="ที่อยู่จัดส่งลูกค้า" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
+          <label class="block text-xs font-semibold text-slate-700 mb-1">ที่อยู่จัดส่ง</label>
+          <input id="mo-address" type="text" placeholder="ที่อยู่จัดส่งลูกค้า" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
         </div>
 
-        <!-- Searchable Stock Guide -->
-        <div class="bg-indigo-50/70 border border-indigo-200 rounded-2xl p-3.5 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <label class="text-xs font-bold text-indigo-900">🔍 ไกด์ค้นหาสินค้าคงคลัง (พิมพ์ชื่อสินค้า, บาร์โค้ด, SKU หรือแบรนด์)</label>
-            <span class="text-[11px] text-indigo-700">คลิกเลือกรายการด้านล่างเพื่อเพิ่มเข้าออเดอร์</span>
-          </div>
-          <input id="mo-stock-guide-search" type="text" oninput="renderManualOrderStockGuide()" placeholder="พิมพ์คำค้นหา เช่น Astonish, DeHUB, 885..., น้ำยา..." class="w-full px-3.5 py-2 rounded-xl border border-indigo-300 bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <!-- Stock Guide Search -->
+        <div class="border border-indigo-200 bg-indigo-50/40 rounded-xl p-3 space-y-2">
+          <label class="block text-xs font-bold text-indigo-900">ไกด์ค้นหาสินค้าคงคลัง (พิมพ์บาร์โค้ด / SKU / ชื่อสินค้า / แบรนด์)</label>
+          <input id="mo-stock-guide-search" type="text" oninput="renderManualOrderStockGuide()" placeholder="พิมพ์เพื่อกรองรายการสินค้าคงคลัง..." class="w-full px-3 py-2 rounded-xl border border-indigo-300 bg-white text-xs sm:text-sm" />
           <div id="mo-stock-guide-results" class="max-h-40 overflow-y-auto divide-y divide-slate-200 bg-white rounded-xl border border-slate-200"></div>
         </div>
 
-        <!-- Selected Order Items -->
-        <div>
-          <div class="text-xs font-bold text-slate-700 mb-1.5">รายการสินค้าในออเดอร์นี้</div>
-          <div class="overflow-x-auto rounded-xl border border-slate-200">
-            <table class="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr class="bg-slate-50 border-b border-slate-200 font-bold text-slate-700">
-                  <th class="py-2 px-2.5">SKU / บาร์โค้ด</th>
-                  <th class="py-2 px-2.5">ชื่อสินค้า</th>
-                  <th class="py-2 px-2.5 text-center w-20">จำนวน</th>
-                  <th class="py-2 px-2.5 text-right w-24">ราคา/หน่วย</th>
-                  <th class="py-2 px-2.5 text-right w-24">รวม (฿)</th>
-                  <th class="py-2 px-2 text-center w-12">ลบ</th>
-                </tr>
-              </thead>
-              <tbody id="mo-selected-items-tbody" class="divide-y divide-slate-100"></tbody>
-            </table>
+        <!-- Selected Items -->
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+              <tr>
+                <th class="py-2 px-2.5">SKU</th>
+                <th class="py-2 px-2.5">ชื่อสินค้า</th>
+                <th class="py-2 px-2 text-center">จำนวน</th>
+                <th class="py-2 px-2 text-right">ราคา/หน่วย</th>
+                <th class="py-2 px-2.5 text-right">รวม</th>
+                <th class="py-2 px-2 text-center">ลบ</th>
+              </tr>
+            </thead>
+            <tbody id="mo-selected-items-tbody" class="divide-y divide-slate-200">
+              <tr><td colspan="6" class="py-4 text-center text-slate-400">ยังไม่ได้เลือกรายการสินค้า</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <label class="flex items-center gap-2 text-xs font-bold text-emerald-800 cursor-pointer">
+            <input id="mo-confirm-stock-now" type="checkbox" checked class="rounded border-slate-300 text-emerald-600" />
+            <span>ตัดสต็อกสินค้าคงคลังทันทีเมื่อบันทึกออเดอร์</span>
+          </label>
+          <div class="text-sm font-extrabold text-slate-900">
+            ยอดรวมออเดอร์: <span id="mo-grand-total" class="text-indigo-700">0.00</span> บาท
           </div>
         </div>
-
-        <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
-          <input id="mo-confirm-stock-now" type="checkbox" checked class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
-          <span>ตัดสต็อกสินค้าออกจากคลังทันทีที่บันทึกออเดอร์</span>
-        </label>
       </div>
 
-      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
-        <div class="text-sm font-bold text-slate-800">
-          ยอดรวมสุทธิ: <span id="mo-grand-total" class="text-indigo-600">0.00</span> บาท
-        </div>
-        <div class="flex items-center gap-2">
-          <button type="button" onclick="closeManualOrderModal()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 text-xs sm:text-sm font-semibold">
-            ยกเลิก
-          </button>
-          <button type="button" onclick="saveManualOrder()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 text-xs sm:text-sm font-semibold shadow-xs">
-            บันทึกออเดอร์
-          </button>
-        </div>
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
+        <button type="button" onclick="closeManualOrderModal()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-semibold">ยกเลิก</button>
+        <button type="button" onclick="saveManualOrder()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 text-xs font-bold">บันทึกออเดอร์</button>
       </div>
     </div>
   </div>
 
-  <!-- ======================================================================= -->
-  <!-- MODAL 3: เพิ่มรหัสสินค้าใหม่ (SKU) + เพิ่มแบรนด์ใหม่เองได้                 -->
-  <!-- ======================================================================= -->
-  <div id="modal-add-sku" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: เพิ่มรหัสสินค้าใหม่ (SKU)                                    -->
+  <!-- ===================================================================== -->
+  <div id="modal-add-sku" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
-      <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-        <h3 class="text-base font-bold text-slate-800">เพิ่มรหัสสินค้าใหม่ (SKU)</h3>
-        <button type="button" onclick="closeAddSkuModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-600 flex items-center justify-center text-lg font-bold">×</button>
+      <div class="px-5 py-4 bg-indigo-50 border-b border-indigo-200 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-indigo-950">เพิ่มรหัสสินค้าใหม่ (SKU)</h3>
+          <p class="text-xs text-indigo-700 mt-0.5">สามารถพิมพ์ชื่อแบรนด์ใหม่เองได้เลย</p>
+        </div>
+        <button type="button" onclick="closeAddSkuModal()" class="w-8 h-8 rounded-lg text-indigo-700 hover:bg-indigo-100 flex items-center justify-center text-lg font-bold">×</button>
       </div>
-      <div class="p-5 space-y-3">
+      <div class="p-5 space-y-3 text-xs sm:text-sm">
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">รหัสบาร์โค้ด / SKU <span class="text-rose-500">*</span></label>
-          <input id="new-sku-code" type="text" placeholder="เช่น 8859123456789" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          <label class="block text-xs font-semibold text-slate-700 mb-1">บาร์โค้ด / รหัส SKU</label>
+          <input id="new-sku-code" type="text" placeholder="เช่น SKU-100 หรือ 885..." class="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">แบรนด์ (เลือกจากรายการ หรือพิมพ์ชื่อแบรนด์ใหม่เองได้) <span class="text-rose-500">*</span></label>
-          <input id="new-sku-brand" type="text" list="brand-datalist" placeholder="เช่น Astonish, DeHUB หรือพิมพ์แบรนด์ใหม่..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          <label class="block text-xs font-semibold text-slate-700 mb-1">แบรนด์ (เลือกหรือพิมพ์แบรนด์ใหม่เอง)</label>
+          <input id="new-sku-brand" list="brand-datalist" type="text" placeholder="พิมพ์ชื่อแบรนด์ใหม่..." class="w-full px-3 py-2 rounded-xl border border-slate-300" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อสินค้า <span class="text-rose-500">*</span></label>
-          <input id="new-sku-name" type="text" placeholder="ระบุชื่อสินค้าเต็ม" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อสินค้า</label>
+          <input id="new-sku-name" type="text" placeholder="ระบุชื่อสินค้า" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">ราคาขาย (บาท)</label>
-            <input id="new-sku-price" type="number" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <input id="new-sku-price" type="number" min="0" step="0.01" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">จำนวนเริ่มต้นในคลัง</label>
-            <input id="new-sku-qty" type="number" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <label class="block text-xs font-semibold text-slate-700 mb-1">จำนวนเริ่มต้น</label>
+            <input id="new-sku-qty" type="number" min="0" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
           </div>
         </div>
       </div>
       <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
-        <button type="button" onclick="closeAddSkuModal()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs sm:text-sm font-semibold">ยกเลิก</button>
-        <button type="button" onclick="saveNewSkuItem()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 text-xs sm:text-sm font-semibold">เพิ่มสินค้าเข้าคลัง</button>
+        <button type="button" onclick="closeAddSkuModal()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-semibold">ยกเลิก</button>
+        <button type="button" onclick="saveNewSkuItem()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 text-xs font-bold">บันทึกรหัสสินค้า</button>
       </div>
     </div>
   </div>
 
-  <!-- ======================================================================= -->
-  <!-- MODAL 4: Pop-up ยืนยันอัปเดตไฟล์สต็อกทับข้อมูลเก่า + แบคอัพก่อน           -->
-  <!-- ======================================================================= -->
-  <div id="modal-confirm-stock-overwrite" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+  <!-- ===================================================================== -->
+  <!-- MODAL 4: ยืนยันอัปโหลดไฟล์สต็อกเข้า Google Sheets                      -->
+  <!-- ===================================================================== -->
+  <div id="modal-confirm-stock-overwrite" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
       <div class="px-5 py-4 bg-amber-50 border-b border-amber-200 flex items-center justify-between">
-        <h3 class="text-base font-bold text-amber-900">ยืนยันการอัปเดตทับข้อมูลสต็อกเก่า</h3>
-        <button type="button" onclick="closeStockOverwriteModal()" class="w-8 h-8 rounded-lg text-amber-700 hover:bg-amber-100 flex items-center justify-center text-lg font-bold">×</button>
-      </div>
-      <div class="p-5 space-y-3 text-xs sm:text-sm text-slate-700">
-        <p>คุณกำลังจะอัปโหลดไฟล์สต็อกใหม่ (<strong id="overwrite-stock-count" class="text-indigo-600">0</strong> รายการ) เพื่อ <strong>ส่งไปเก็บใน Google Sheets โดยตรง (ไม่นำเข้าเก็บใน index)</strong></p>
-        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
-          <span class="text-xs text-slate-600">ต้องการสำรองข้อมูลสต็อกชุดเก่าเก็บไว้ก่อนหรือไม่?</span>
-          <button type="button" onclick="exportStockOnlyExcel()" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 text-xs font-semibold shrink-0">
-            💾 แบคอัพข้อมูลเก่าก่อน (.xlsx)
-          </button>
+        <div>
+          <h3 class="text-base font-bold text-amber-950">ยืนยันอัปโหลดไฟล์สต็อกเข้า Google Sheets</h3>
+          <p class="text-xs text-amber-800 mt-0.5">ข้อมูลในไฟล์จะถูกส่งไปอัปเดตบนชีต stock_DGS26 ของ Google Sheets</p>
         </div>
+        <button type="button" onclick="closeStockOverwriteModal()" class="w-8 h-8 rounded-lg text-amber-800 hover:bg-amber-100 flex items-center justify-center text-lg font-bold">×</button>
+      </div>
+      <div class="p-5 text-xs sm:text-sm space-y-2 text-slate-700">
+        <p>ตรวจพบรายการสินค้าพร้อมส่งขึ้น Google Sheets จำนวน <strong id="overwrite-stock-count" class="text-amber-700">0</strong> รายการ</p>
+        <p class="text-xs text-slate-500">แนะนำให้กด "ส่งออกสต็อก (.xlsx)" สำรองไฟล์ไว้ก่อนหากต้องการเก็บสำเนาในเครื่อง</p>
       </div>
       <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
-        <button type="button" onclick="closeStockOverwriteModal()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs sm:text-sm font-semibold">ยกเลิก</button>
-        <button type="button" onclick="confirmApplyStockOverwrite()" class="px-4 py-2 rounded-xl bg-amber-600 text-white hover:bg-amber-600 text-xs sm:text-sm font-semibold">ตกลง & ส่งเข้า Google Sheets</button>
+        <button type="button" onclick="closeStockOverwriteModal()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-semibold">ยกเลิก</button>
+        <button type="button" onclick="confirmApplyStockOverwrite()" class="px-4 py-2 rounded-xl bg-amber-600 text-white hover:bg-amber-700 text-xs font-bold">ยืนยันส่งขึ้น Google Sheets</button>
       </div>
     </div>
   </div>
 
-  <!-- ======================================================================= -->
-  <!-- MODAL 5: ยืนยันการรีเซ็ตข้อมูลกลับเป็นเทมเพลตว่าง                     -->
-  <!-- ======================================================================= -->
-  <div id="modal-reset-confirm" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+  <!-- ===================================================================== -->
+  <!-- MODAL 5: ยืนยันการรีเซ็ตข้อมูล                                         -->
+  <!-- ===================================================================== -->
+  <div id="modal-reset-confirm" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
       <div class="px-5 py-4 bg-rose-50 border-b border-rose-200 flex items-center justify-between">
-        <h3 class="text-base font-bold text-rose-900">ยืนยันการรีเซ็ตข้อมูลในเบราว์เซอร์</h3>
+        <div>
+          <h3 class="text-base font-bold text-rose-950">ยืนยันการรีเซ็ตข้อมูลในเครื่อง</h3>
+          <p class="text-xs text-rose-700 mt-0.5">ล้างข้อมูลออเดอร์และสต็อกในเครื่องนี้กลับเป็นเทมเพลตว่าง</p>
+        </div>
         <button type="button" onclick="closeResetConfirmModal()" class="w-8 h-8 rounded-lg text-rose-700 hover:bg-rose-100 flex items-center justify-center text-lg font-bold">×</button>
       </div>
-      <div class="p-5 space-y-3 text-xs sm:text-sm text-slate-700">
-        <p>ต้องการล้างข้อมูลที่บันทึกไว้ในเครื่องนี้กลับเป็น <strong>เทมเพลตว่างสำหรับใช้งานจริง</strong> ใช่หรือไม่?</p>
-        <p class="text-xs text-slate-500">แนะนำให้กด "ดาวน์โหลดสำรอง" (.json) หรือ "ดาวน์โหลด Excel" เก็บไว้ก่อนหากต้องการสำรองข้อมูลเดิม</p>
+      <div class="p-5 text-xs sm:text-sm text-slate-700 space-y-2">
+        <p>คุณต้องการล้างข้อมูลออเดอร์และสต็อกในเบราว์เซอร์เครื่องนี้เพื่อเริ่มเทมเพลตใหม่ใช่หรือไม่?</p>
+        <p class="text-xs text-slate-500">(ข้อมูลที่บันทึกไว้บน Google Sheets แล้วจะยังอยู่)</p>
       </div>
       <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end gap-2">
-        <button type="button" onclick="closeResetConfirmModal()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs sm:text-sm font-semibold">ยกเลิก</button>
-        <button type="button" onclick="confirmResetAppState()" class="px-4 py-2 rounded-xl bg-rose-600 text-white hover:bg-rose-700 text-xs sm:text-sm font-semibold">ยืนยันรีเซ็ต</button>
+        <button type="button" onclick="closeResetConfirmModal()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-semibold">ยกเลิก</button>
+        <button type="button" onclick="confirmResetAppState()" class="px-4 py-2 rounded-xl bg-rose-600 text-white hover:bg-rose-700 text-xs font-bold">ยืนยันรีเซ็ต</button>
       </div>
     </div>
   </div>
 
-  <!-- ======================================================================= -->
+  <!-- ===================================================================== -->
   <!-- MODAL 6: ตั้งค่าซิงก์หลายเครื่อง (Google Sheets & Google Drive)        -->
-  <!-- ======================================================================= -->
-  <div id="modal-cloud-sync" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+  <!-- ===================================================================== -->
+  <div id="modal-cloud-sync" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden">
       <div class="px-5 py-4 bg-sky-50 border-b border-sky-200 flex items-center justify-between">
         <div>
@@ -875,112 +769,13 @@
   </div>
 
   <script>
-      const templateRows = [
-        {
-          "ลำดับ": 1,
-          "Barcode": "",
-          "SKU": "",
-          "แบรนด์": "",
-          "ชื่อสินค้า": "",
-          "ราคาขาย": 0,
-          "คงเหลือพร้อมขาย": 0,
-          "Stock DGS ตัด ออนไลน์": 0
-        }
-      ];
-      const wb = XLSX.utils.book_new();
-      const ws = XLSX.utils.json_to_sheet(templateRows);
-      XLSX.utils.book_append_sheet(wb, ws, "Stock_Template");
-      const fname = `Template_Stock_DGS26_${new Date().toISOString().slice(0, 10)}.xlsx`;
-      XLSX.writeFile(wb, fname);
-      recordActionAudit("STOCK", "DOWNLOAD_STOCK_TEMPLATE", fname, "ดาวน์โหลดเทมเพลตไฟล์นำเข้าสต็อกสินค้า (.xlsx) สำหรับอัปโหลดเข้า Google Sheets", { fileName: fname });
-      saveState();
-      showToast("ดาวน์โหลดเทมเพลตไฟล์สต็อกสินค้า (.xlsx) เรียบร้อยแล้ว", "success");
-    }
-
-    async function pushUploadedBatchToGoogleSheets(actionType, payloadExtra) {
-      const url = (window.state.cloudConfig && window.state.cloudConfig.endpoint) || "";
-      if (!url) {
-        return {
-          ok: false,
-          reason: "NO_ENDPOINT",
-          message: "ยังไม่ได้ตั้งค่า Web App URL (/exec) ของ Google Sheets"
-        };
-      }
-      const body = Object.assign({
-        action: actionType,
-        operator: (window.state.cloudConfig && window.state.cloudConfig.operator) || "WMS System",
-        auditLogs: window.state.auditLogs || []
-      }, payloadExtra || {});
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(body)
-      });
-      return await res.json();
-    }
+    const STORAGE_KEY = "DGS_WMS_TAX_PRO_LIVE_V32";
+    const DEFAULT_COMPANY = {
+      name: "บริษัท ดิจิตอลเซิร์ฟ จำกัด",
+      address: "163 รามคำแหง 24 แยก 34 หัวหมาก บางกะปิ กรุงเทพมหานคร 10240 โทร : 02-719-0120 โทรสาร : 02-719-0121",
+      taxId: "0105548000000",
+      logoDataUrl: ""
     };
-
-    let pendingImportOrderShop = "";
-    let pendingOverwriteStockRows = null;
-    let manualOrderDraftItems = [];
-    let autoSyncDebounceTimer = null;
-    window.currentTaxItems = window.currentTaxItems || [];
-
-    // =========================================================================
-    // 1.5 IMPORT TEMPLATES (.XLSX) FOR ORDERS & STOCK
-    // =========================================================================
-    function downloadOrderImportTemplate() {
-      const templateRows = [
-        {
-          "orderNumber": "ORD-20261211-001",
-          "orderDate": "2026-12-11",
-          "ชื่อร้านค้า": "Shopee - DigitalServe Official",
-          "status": "PENDING",
-          "sellerSku": "SKU-001",
-          "itemName": "ชื่อสินค้าตัวอย่าง (กรอกหรือลบแถวตัวอย่างออกก่อนอัปจริง)",
-          "quantity": 1,
-          "paidPrice": 0,
-          "shippingName": "ชื่อผู้รับ / บริษัทลูกค้า",
-          "taxCode": "",
-          "สาขา": "สำนักงานใหญ่",
-          "shippingAddress": "ที่อยู่จัดส่งลูกค้า",
-          "shippingProvider": "SPX Express",
-          "trackingCode": ""
-        }
-      ];
-      const wb = XLSX.utils.book_new();
-      const ws = XLSX.utils.json_to_sheet(templateRows);
-      XLSX.utils.book_append_sheet(wb, ws, "Order_Template");
-      const fname = `Template_Daily_Orders_${new Date().toISOString().slice(0, 10)}.xlsx`;
-      XLSX.writeFile(wb, fname);
-      recordActionAudit("ORDER", "DOWNLOAD_ORDER_TEMPLATE", fname, "ดาวน์โหลดเทมเพลตไฟล์นำเข้าออเดอร์รายวัน (.xlsx)", { fileName: fname });
-      saveState();
-      showToast("ดาวน์โหลดเทมเพลตไฟล์ออเดอร์ (.xlsx) เรียบร้อยแล้ว", "success");
-    }
-
-    function downloadStockImportTemplate() {
-      const templateRows = [
-        {
-          "ลำดับ": 1,
-          "Barcode": "8850000000001",
-          "SKU": "SKU-001",
-          "แบรนด์": "DigitalServe",
-          "ชื่อสินค้า": "ชื่อสินค้าตัวอย่าง (กรอกหรือลบแถวตัวอย่างออกก่อนอัปจริง)",
-          "ราคาขาย": 0,
-          "คงเหลือพร้อมขาย": 0,
-          "Stock DGS ตัด ออนไลน์": 0
-        }
-      ];
-      const wb = XLSX.utils.book_new();
-      const ws = XLSX.utils.json_to_sheet(templateRows);
-      XLSX.utils.book_append_sheet(wb, ws, "Stock_Template");
-      const fname = `Template_Stock_DGS26_${new Date().toISOString().slice(0, 10)}.xlsx`;
-      XLSX.writeFile(wb, fname);
-      recordActionAudit("STOCK", "DOWNLOAD_STOCK_TEMPLATE", fname, "ดาวน์โหลดเทมเพลตไฟล์นำเข้าสต็อกสินค้า (.xlsx)", { fileName: fname });
-      saveState();
-      showToast("ดาวน์โหลดเทมเพลตไฟล์สต็อกสินค้า (.xlsx) เรียบร้อยแล้ว", "success");
-    }
-    ];
 
     window.state = {
       company: Object.assign({}, DEFAULT_COMPANY),
@@ -1001,10 +796,13 @@
     let pendingOverwriteStockRows = null;
     let manualOrderDraftItems = [];
     let autoSyncDebounceTimer = null;
+    window.currentTaxItems = window.currentTaxItems || [];
 
-    // =========================================================================
-    // 2. STATE PERSISTENCE, ACTION AUDIT LOGGER & TOAST NOTIFICATIONS
-    // =========================================================================
+    function toggleWorkflowStrip() {
+      const strip = document.getElementById("quick-workflow-strip");
+      if (strip) strip.classList.toggle("hidden");
+    }
+
     function showToast(message, type = "info") {
       const container = document.getElementById("toast-container");
       if (!container) return;
@@ -1083,17 +881,13 @@
           window.state.cloudConfig = Object.assign({
             endpoint: "",
             operator: "คลัง-เครื่องหลัก",
-            autoSyncOnAction: true
+            autoSyncOnAction: false
           }, parsed.cloudConfig || {});
-          if (!Array.isArray(window.state.stock)) {
-            window.state.stock = [];
-          }
-          if (!Array.isArray(window.state.orders)) {
-            window.state.orders = [];
-          }
-          if (!Array.isArray(window.state.auditLogs)) {
-            window.state.auditLogs = [];
-          }
+          if (!Array.isArray(window.state.stock)) window.state.stock = [];
+          if (!Array.isArray(window.state.orders)) window.state.orders = [];
+          if (!Array.isArray(window.state.movementLogs)) window.state.movementLogs = [];
+          if (!Array.isArray(window.state.auditLogs)) window.state.auditLogs = [];
+          if (!Array.isArray(window.state.taxInvoices)) window.state.taxInvoices = [];
         } else {
           window.state.company = Object.assign({}, DEFAULT_COMPANY);
           window.state.stock = [];
@@ -1107,13 +901,12 @@
         window.state.company = Object.assign({}, DEFAULT_COMPANY);
         window.state.stock = [];
         window.state.orders = [];
+        window.state.movementLogs = [];
         window.state.auditLogs = [];
+        window.state.taxInvoices = [];
       }
     }
 
-    // =========================================================================
-    // 3. TAB SWITCHING & KPI REFRESH
-    // =========================================================================
     function switchTab(tabName) {
       const tabs = ["orders", "stock", "tax", "audit"];
       tabs.forEach(t => {
@@ -1247,9 +1040,80 @@
         .replace(/"/g, "&quot;");
     }
 
-    // =========================================================================
-    // 4. PART 1: SHOP SELECTION MODAL BEFORE IMPORTING ORDER (.XLSX)
-    // =========================================================================
+    function downloadOrderImportTemplate() {
+      const templateRows = [
+        {
+          "orderNumber": "ORD-20261211-001",
+          "orderDate": "2026-12-11",
+          "ชื่อร้านค้า": "Shopee - DigitalServe Official",
+          "status": "PENDING",
+          "sellerSku": "SKU-001",
+          "itemName": "ชื่อสินค้าตัวอย่าง (กรอกหรือลบแถวตัวอย่างออกก่อนอัปจริง)",
+          "quantity": 1,
+          "paidPrice": 0,
+          "shippingName": "ชื่อผู้รับ / บริษัทลูกค้า",
+          "taxCode": "",
+          "สาขา": "สำนักงานใหญ่",
+          "shippingAddress": "ที่อยู่จัดส่งลูกค้า",
+          "shippingProvider": "SPX Express",
+          "trackingCode": ""
+        }
+      ];
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.json_to_sheet(templateRows);
+      XLSX.utils.book_append_sheet(wb, ws, "Order_Template");
+      const fname = `Template_Daily_Orders_${new Date().toISOString().slice(0, 10)}.xlsx`;
+      XLSX.writeFile(wb, fname);
+      recordActionAudit("ORDER", "DOWNLOAD_ORDER_TEMPLATE", fname, "ดาวน์โหลดเทมเพลตไฟล์นำเข้าออเดอร์รายวัน (.xlsx)", { fileName: fname });
+      saveState();
+      showToast("ดาวน์โหลดเทมเพลตไฟล์ออเดอร์ (.xlsx) เรียบร้อยแล้ว", "success");
+    }
+
+    function downloadStockImportTemplate() {
+      const templateRows = [
+        {
+          "ลำดับ": 1,
+          "Barcode": "8850000000001",
+          "SKU": "SKU-001",
+          "แบรนด์": "DigitalServe",
+          "ชื่อสินค้า": "ชื่อสินค้าตัวอย่าง (กรอกหรือลบแถวตัวอย่างออกก่อนอัปจริง)",
+          "ราคาขาย": 0,
+          "คงเหลือพร้อมขาย": 0,
+          "Stock DGS ตัด ออนไลน์": 0
+        }
+      ];
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.json_to_sheet(templateRows);
+      XLSX.utils.book_append_sheet(wb, ws, "Stock_Template");
+      const fname = `Template_Stock_DGS26_${new Date().toISOString().slice(0, 10)}.xlsx`;
+      XLSX.writeFile(wb, fname);
+      recordActionAudit("STOCK", "DOWNLOAD_STOCK_TEMPLATE", fname, "ดาวน์โหลดเทมเพลตไฟล์นำเข้าสต็อกสินค้า (.xlsx)", { fileName: fname });
+      saveState();
+      showToast("ดาวน์โหลดเทมเพลตไฟล์สต็อกสินค้า (.xlsx) เรียบร้อยแล้ว", "success");
+    }
+
+    async function pushUploadedBatchToGoogleSheets(actionType, payloadExtra) {
+      const url = (window.state.cloudConfig && window.state.cloudConfig.endpoint) || "";
+      if (!url) {
+        return {
+          ok: false,
+          reason: "NO_ENDPOINT",
+          message: "ยังไม่ได้ตั้งค่า Web App URL (/exec) ของ Google Sheets"
+        };
+      }
+      const body = Object.assign({
+        action: actionType,
+        operator: (window.state.cloudConfig && window.state.cloudConfig.operator) || "WMS System",
+        auditLogs: window.state.auditLogs || []
+      }, payloadExtra || {});
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(body)
+      });
+      return await res.json();
+    }
+
     function populateImportOrderShopOptions() {
       const selectEl = document.getElementById("import-order-shop-select");
       if (!selectEl) return;
@@ -1436,7 +1300,7 @@
         "ORDER",
         "UPLOAD_ORDERS_TO_SHEETS_ONLY",
         fileName,
-        `อัปโหลดออเดอร์ ${importedList.length} รายการ (${rows.length} แถว) ภายใต้ร้านค้า "${shopLabel}" เข้า Google Sheets โดยตรง (ไม่เก็บค้างใน index)`,
+        `อัปโหลดออเดอร์ ${importedList.length} รายการ (${rows.length} แถว) ภายใต้ร้านค้า "${shopLabel}" เข้า Google Sheets โดยตรง`,
         { fileName, shop: shopLabel, orderCount: importedList.length, rowCount: rows.length, storedIn: "Google_Sheets_Only" }
       );
       saveState();
@@ -1449,7 +1313,7 @@
           orders: importedList
         });
         if (resp && resp.ok) {
-          showToast(`ส่งออเดอร์ ${importedList.length} รายการเข้า Google Sheets สำเร็จ (ไม่ได้เก็บใน index)`, "success");
+          showToast(`ส่งออเดอร์ ${importedList.length} รายการเข้า Google Sheets สำเร็จ`, "success");
         } else if (resp && resp.reason === "NO_ENDPOINT") {
           showToast("อ่านไฟล์เรียบร้อย แต่ยังไม่ได้ตั้งค่า Web App URL ของ Google Sheets ที่ปุ่ม 'ซิงก์หลายเครื่อง'", "warning");
           openCloudSyncModal();
@@ -1518,9 +1382,6 @@
       }
     }
 
-    // =========================================================================
-    // 4.5 MANUAL ORDER ENTRY WITH SEARCHABLE STOCK GUIDE
-    // =========================================================================
     function openManualOrderModal() {
       const todayStr = new Date().toISOString().slice(0, 10);
       const randSuffix = String(Math.floor(1000 + Math.random() * 9000));
@@ -1605,8 +1466,7 @@
     function updateManualOrderItemQty(index, newQty) {
       const item = manualOrderDraftItems[index];
       if (!item) return;
-      const q = Math.max(1, Number(newQty || 1));
-      item.qty = q;
+      item.qty = Math.max(1, Number(newQty || 1));
       renderManualOrderSelectedItems();
     }
 
@@ -1850,457 +1710,340 @@
               <div class="flex flex-col gap-1.5 items-center">
                 ${!o.stockConfirmed && !isCancelled ? `
                   <button type="button" onclick="confirmSingleOrderStock('${escapeHtml(o.orderNo)}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 text-[11px] font-semibold">
-            ตัดสต็อก
-          </button>
-        ` : ""}
-        <button type="button" onclick="sendOrderToTaxInvoice('${escapeHtml(o.orderNo)}')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-white hover:bg-slate-900 text-[11px] font-semibold">
-          ออกใบกำกับภาษี
-        </button>
-      </div>
-    </td>
-  </tr>
-`;
-}).join("");
-}
-
-// =========================================================================
-// 7. PART 2: STOCK INVENTORY, QUICK ADJUST, NEW SKU & OVERWRITE UPLOAD
-// =========================================================================
-function renderStockTable() {
-const tbody = document.getElementById("stock-table-body");
-if (!tbody) return;
-
-const search = String((document.getElementById("stock-search-input") && document.getElementById("stock-search-input").value) || "").trim().toLowerCase();
-const brandFilter = (document.getElementById("stock-brand-filter") && document.getElementById("stock-brand-filter").value) || "";
-const alertFilter = (document.getElementById("stock-alert-filter") && document.getElementById("stock-alert-filter").value) || "";
-
-const filtered = (window.state.stock || []).filter(s => {
-const brand = String(s.brand || "").trim();
-if (brandFilter && brand !== brandFilter) return false;
-const onlineQty = Number(s.online || 0);
-const minStock = Number(s.minStock ?? 15);
-if (alertFilter === "LOW" && onlineQty > minStock) return false;
-if (alertFilter === "OUT" && onlineQty > 0) return false;
-
-if (!search) return true;
-return (
-  String(s.code || "").toLowerCase().includes(search) ||
-  String(s.sku || "").toLowerCase().includes(search) ||
-  String(s.name || "").toLowerCase().includes(search) ||
-  brand.toLowerCase().includes(search)
-);
-});
-
-if (filtered.length === 0) {
-tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400">ยังไม่มีข้อมูลสินค้าในคลัง (สามารถเพิ่มรหัส SKU ใหม่ หรือนำเข้าไฟล์สต็อกเข้า Google Sheets ได้)</td></tr>`;
-return;
-}
-
-tbody.innerHTML = filtered.map((s, idx) => {
-const code = String(s.code || s.sku || "");
-const onlineQty = Number(s.online || 0);
-const readyQty = Number(s.ready ?? onlineQty);
-const minStock = Number(s.minStock ?? 15);
-const statusClass = onlineQty === 0
-  ? "text-rose-600 font-extrabold"
-  : (onlineQty <= minStock ? "text-amber-600 font-bold" : "text-emerald-700 font-bold");
-
-return `
-  <tr class="hover:bg-slate-50/80 transition">
-    <td class="py-2.5 px-3 text-xs text-slate-500">${idx + 1}</td>
-    <td class="py-2.5 px-3 font-mono text-xs font-bold text-slate-800">${escapeHtml(code)}</td>
-    <td class="py-2.5 px-3 text-xs"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold">${escapeHtml(s.brand || "-")}</span></td>
-    <td class="py-2.5 px-3 text-xs font-semibold text-slate-900">${escapeHtml(s.name || "-")}</td>
-    <td class="py-2.5 px-3 text-right text-xs font-semibold text-slate-700">${Number(s.price || 0).toLocaleString("th-TH", { minimumFractionDigits: 2 })}</td>
-    <td class="py-2.5 px-3 text-right text-xs font-semibold text-slate-700">${readyQty.toLocaleString()}</td>
-    <td class="py-2.5 px-3 text-right text-xs ${statusClass}">${onlineQty.toLocaleString()}</td>
-    <td class="py-2.5 px-3 text-center">
-      <div class="inline-flex items-center gap-1">
-        <button type="button" onclick="adjustStockByDelta('${escapeHtml(code).replace(/'/g, "\\'")}', -1, 'ปรับลดด่วน -1')" class="w-7 h-7 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 font-bold text-xs">-</button>
-        <button type="button" onclick="adjustStockByDelta('${escapeHtml(code).replace(/'/g, "\\'")}', 1, 'ปรับเพิ่มด่วน +1')" class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 font-bold text-xs">+</button>
-      </div>
-    </td>
-  </tr>
-`;
-}).join("");
-}
-
-function adjustStockByDelta(code, deltaQty, note = "ปรับยอดสต็อก") {
-const item = (window.state.stock || []).find(s =>
-String(s.code || "").trim().toLowerCase() === String(code || "").trim().toLowerCase() ||
-String(s.sku || "").trim().toLowerCase() === String(code || "").trim().toLowerCase()
-);
-if (!item) {
-showToast(`ไม่พบรหัสสินค้า ${code} ในคลัง`, "warning");
-return;
-}
-const qtyChange = Number(deltaQty || 0);
-if (!qtyChange) {
-showToast("กรุณาระบุจำนวนที่ต้องการปรับ", "warning");
-return;
-}
-const before = Number(item.online || 0);
-const after = Math.max(0, before + qtyChange);
-item.online = after;
-item.ready = after;
-
-const nowIso = new Date().toISOString();
-window.state.movementLogs.unshift({
-id: `LOG-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
-timestamp: nowIso,
-dateOnly: nowIso.slice(0, 10),
-type: qtyChange >= 0 ? "STOCK_IN" : "STOCK_ADJUST",
-refNo: item.code,
-shopOrSource: "ปรับยอดคลัง",
-sku: item.sku || item.code,
-itemName: item.name,
-brand: item.brand,
-deltaQty: qtyChange,
-beforeOnline: before,
-afterOnline: after,
-note
-});
-
-recordActionAudit(
-"STOCK",
-"ADJUST_STOCK_QTY",
-item.code,
-`${note}: ${item.name} (${item.code}) จาก ${before} เป็น ${after} (${qtyChange >= 0 ? "+" : ""}${qtyChange})`,
-{ code: item.code, before, after, delta: qtyChange, note }
-);
-saveState();
-showToast(`อัปเดตสต็อก ${item.code} เป็น ${after} ชิ้นแล้ว`, "success");
-}
-
-function applyQuickStockAdjust() {
-const code = String((document.getElementById("quick-stock-code") && document.getElementById("quick-stock-code").value) || "").trim();
-const brand = String((document.getElementById("quick-stock-brand") && document.getElementById("quick-stock-brand").value) || "").trim();
-const delta = Number((document.getElementById("quick-stock-qty") && document.getElementById("quick-stock-qty").value) || 0);
-const note = String((document.getElementById("quick-stock-note") && document.getElementById("quick-stock-note").value) || "").trim() || "คีย์ด่วนปรับยอดสต็อก";
-
-if (!code) {
-showToast("กรุณาสแกนบาร์โค้ดหรือพิมพ์รหัส SKU", "warning");
-return;
-}
-const existing = (window.state.stock || []).find(s =>
-String(s.code || "").trim().toLowerCase() === code.toLowerCase() ||
-String(s.sku || "").trim().toLowerCase() === code.toLowerCase()
-);
-if (existing) {
-if (brand) existing.brand = brand;
-adjustStockByDelta(existing.code, delta, note);
-} else {
-const initQty = Math.max(0, delta);
-window.state.stock.unshift({
-  code,
-  sku: code,
-  brand: brand || "General",
-  name: `สินค้าใหม่ ${code}`,
-  price: 0,
-  minStock: 15,
-  ready: initQty,
-  online: initQty
-});
-recordActionAudit("STOCK", "QUICK_ADD_SKU", code, `เพิ่ม SKU ด่วน ${code} (แบรนด์: ${brand || "General"}, เริ่มต้น ${initQty})`, { code, brand, initQty });
-saveState();
-showToast(`เพิ่ม SKU ${code} เข้าคลังเรียบร้อยแล้ว`, "success");
-}
-if (document.getElementById("quick-stock-note")) document.getElementById("quick-stock-note").value = "";
-}
-
-function openAddSkuModal() {
-document.getElementById("new-sku-code").value = "";
-document.getElementById("new-sku-brand").value = "";
-document.getElementById("new-sku-name").value = "";
-document.getElementById("new-sku-price").value = "0";
-document.getElementById("new-sku-qty").value = "0";
-const modal = document.getElementById("modal-add-sku");
-modal.classList.remove("hidden");
-modal.classList.add("flex");
-}
-
-function closeAddSkuModal() {
-const modal = document.getElementById("modal-add-sku");
-modal.classList.add("hidden");
-modal.classList.remove("flex");
-}
-
-function saveNewSkuItem() {
-const code = String(document.getElementById("new-sku-code").value || "").trim();
-const brand = String(document.getElementById("new-sku-brand").value || "").trim();
-const name = String(document.getElementById("new-sku-name").value || "").trim();
-const price = Math.max(0, Number(document.getElementById("new-sku-price").value || 0));
-const qty = Math.max(0, Number(document.getElementById("new-sku-qty").value || 0));
-
-if (!code || !brand || !name) {
-showToast("กรุณากรอก บาร์โค้ด/SKU, แบรนด์ และชื่อสินค้าให้ครบถ้วน", "warning");
-return;
-}
-
-window.state.stock.unshift({
-code,
-sku: code,
-brand,
-name,
-price,
-minStock: 15,
-ready: qty,
-online: qty
-});
-
-recordActionAudit(
-"STOCK",
-"ADD_NEW_SKU",
-code,
-`เพิ่มสินค้าใหม่ ${name} (${code}) แบรนด์ "${brand}" ราคา ฿${price} จำนวน ${qty}`,
-{ code, brand, name, price, qty }
-);
-closeAddSkuModal();
-saveState();
-showToast(`เพิ่มรหัสสินค้า ${code} เรียบร้อยแล้ว`, "success");
-}
-
-function parseStockRowsFromSheet(rows) {
-return (rows || [])
-.map((r, idx) => {
-  const code = String(r["Barcode"] || r["barcode"] || r["SKU"] || r["sku"] || r["รหัสสินค้า"] || r["code"] || "").trim();
-  const sku = String(r["SKU"] || r["sku"] || code).trim();
-  const name = String(r["ชื่อสินค้า"] || r["Product Name"] || r["Item Name"] || r["name"] || "").trim();
-  const brand = String(r["แบรนด์"] || r["Brand"] || r["brand"] || "General").trim();
-  if (!code && !name) return null;
-  const price = Number(r["ราคาขาย"] || r["Price"] || r["price"] || 0) || 0;
-  const online = Number(r["Stock DGS ตัด ออนไลน์"] ?? r["Stock DGS ตัดออนไลน์"] ?? r["Stock Online"] ?? r["คงเหลือพร้อมขาย"] ?? r["online"] ?? r["qty"] ?? 0) || 0;
-  const ready = Number(r["คงเหลือพร้อมขาย"] ?? r["Ready Stock"] ?? r["ready"] ?? online) || online;
-  return {
-    code: code || `SKU-${idx + 1}`,
-    sku: sku || code || `SKU-${idx + 1}`,
-    brand: brand || "General",
-    name: name || code,
-    price,
-    minStock: 15,
-    ready,
-    online
-  };
-})
-.filter(Boolean);
-}
-
-function handleStockOverwriteSelected(event) {
-const file = event && event.target && event.target.files && event.target.files[0];
-if (!file) return;
-const reader = new FileReader();
-reader.onload = function (e) {
-try {
-  const data = new Uint8Array(e.target.result);
-  const workbook = XLSX.read(data, { type: "array" });
-  const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-  const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: "" });
-  const parsedStock = parseStockRowsFromSheet(rows);
-  if (parsedStock.length === 0) {
-    showToast("ไม่พบข้อมูลสินค้าในไฟล์สต็อกที่เลือก", "warning");
-    return;
-  }
-  pendingOverwriteStockRows = { rows: parsedStock, fileName: file.name };
-  document.getElementById("overwrite-stock-count").textContent = String(parsedStock.length);
-  const modal = document.getElementById("modal-confirm-stock-overwrite");
-  modal.classList.remove("hidden");
-  modal.classList.add("flex");
-} catch (err) {
-  console.error(err);
-  showToast("ไม่สามารถอ่านไฟล์สต็อกได้", "error");
-}
-};
-reader.readAsArrayBuffer(file);
-event.target.value = "";
-}
-
-function handleTopStockImport(event) {
-handleStockOverwriteSelected(event);
-}
-
-function closeStockOverwriteModal() {
-const modal = document.getElementById("modal-confirm-stock-overwrite");
-modal.classList.add("hidden");
-modal.classList.remove("flex");
-pendingOverwriteStockRows = null;
-}
-
-async function confirmApplyStockOverwrite() {
-if (!pendingOverwriteStockRows || !Array.isArray(pendingOverwriteStockRows.rows)) {
-closeStockOverwriteModal();
-return;
-}
-const { rows: stockToUpload, fileName } = pendingOverwriteStockRows;
-closeStockOverwriteModal();
-
-recordActionAudit(
-"STOCK",
-"UPLOAD_STOCK_TO_SHEETS_ONLY",
-fileName,
-`อัปโหลดไฟล์สต็อก ${fileName} จำนวน ${stockToUpload.length} SKU เข้า Google Sheets โดยตรง (ไม่เก็บทับใน index)`,
-{ fileName, skuCount: stockToUpload.length, storedIn: "Google_Sheets_Only" }
-);
-saveState();
-
-try {
-showToast(`กำลังส่งสต็อก ${stockToUpload.length} SKU ไปเก็บใน Google Sheets...`, "info");
-const resp = await pushUploadedBatchToGoogleSheets("uploadStockToSheet", {
-  fileName,
-  stock: stockToUpload
-});
-if (resp && resp.ok) {
-  showToast(`ส่งสต็อก ${stockToUpload.length} SKU เข้า Google Sheets สำเร็จ`, "success");
-} else if (resp && resp.reason === "NO_ENDPOINT") {
-  showToast("อ่านไฟล์สต็อกแล้ว แต่ยังไม่ได้ตั้งค่า Web App URL ของ Google Sheets ที่ปุ่ม 'ซิงก์หลายเครื่อง'", "warning");
-  openCloudSyncModal();
-} else {
-  showToast((resp && resp.error) || "ส่งข้อมูลสต็อกเข้า Google Sheets ไม่สำเร็จ", "error");
-}
-} catch (err) {
-showToast("เชื่อมต่อ Google Sheets ไม่สำเร็จ กรุณาตรวจสอบ Web App URL", "error");
-}
-}
-
-// =========================================================================
-// 8. PART 3: TAX INVOICE A4 PREVIEW, THAI BAHT TEXT, LOGO & PRINT
-// =========================================================================
-          <button type="button" onclick="saveCloudSyncSettings()" class="px-4 py-2 rounded-xl bg-sky-600 text-white hover:bg-sky-700 text-xs font-semibold">บันทึกการตั้งค่า</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    const STORAGE_KEY = "DGS_WMS_TAX_PRO_LIVE_V31";
-    const DEFAULT_COMPANY = {
-      name: "บริษัท ดิจิตอลเซิร์ฟ จำกัด",
-      address: "163 รามคำแหง 24 แยก 34 หัวหมาก บางกะปิ กรุงเทพมหานคร 10240 โทร : 02-719-0120 โทรสาร : 02-719-0121",
-      taxId: "0105548000000",
-      logoDataUrl: ""
-    };
-    window.state = {
-      company: Object.assign({}, DEFAULT_COMPANY),
-      stock: [],
-      orders: [],
-      movementLogs: [],
-      auditLogs: [],
-      taxInvoices: [],
-      lastBackupMeta: null,
-      cloudConfig: {
-        endpoint: "",
-        operator: "คลัง-เครื่องหลัก",
-        autoSyncOnAction: false
-      }
-    };
-
-    let pendingImportOrderShop = "";
-    let pendingOverwriteStockRows = null;
-    let manualOrderDraftItems = [];
-    let autoSyncDebounceTimer = null;
-    window.currentTaxItems = window.currentTaxItems || [];
-
-    async function syncPushToCloud(silent = false) {
-      const endpoint = (window.state.cloudConfig && window.state.cloudConfig.endpoint) || "";
-      if (!endpoint) {
-        if (!silent) {
-          showToast("ยังไม่ได้ตั้งค่า Web App URL (/exec) ที่ปุ่ม 'ซิงก์หลายเครื่อง'", "warning");
-          openCloudSyncModal();
-        }
-        return null;
-      }
-      try {
-        if (!silent) showToast("กำลังซิงก์ข้อมูลและบันทึกการกระทำขึ้น Google Sheets...", "info");
-        const payload = {
-          action: "syncAll",
-          operator: (window.state.cloudConfig && window.state.cloudConfig.operator) || "คลัง-เครื่องหลัก",
-          replaceStock: true,
-          autoBackup: true,
-          stock: window.state.stock || [],
-          orders: window.state.orders || [],
-          movementLogs: window.state.movementLogs || [],
-          auditLogs: window.state.auditLogs || [],
-          taxInvoices: window.state.taxInvoices || []
-        };
-        const res = await fetch(endpoint, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify(payload)
-        });
-        const json = await res.json();
-        if (json && json.ok) {
-          if (json.backup) {
-            window.state.lastBackupMeta = json.backup;
-          }
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(window.state));
-          renderAuditLogTable();
-          if (!silent) showToast("ซิงก์ข้อมูลและแบคอัพแยกโฟลเดอร์บน Google Drive สำเร็จ", "success");
-          return json;
-        } else {
-          if (!silent) showToast((json && json.error) || "ซิงก์ข้อมูลไม่สำเร็จ", "error");
-          return json;
-        }
-      } catch (err) {
-        if (!silent) showToast(`ซิงก์ข้อมูลไม่สำเร็จ: ${err.message}`, "error");
-        return null;
-      }
+                    ตัดสต็อก
+                  </button>
+                ` : ""}
+                <button type="button" onclick="sendOrderToTaxInvoice('${escapeHtml(o.orderNo)}')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-white hover:bg-slate-900 text-[11px] font-semibold">
+                  ออกใบกำกับภาษี
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
     }
 
-    async function syncBackupNowToCloud() {
-      const endpoint = (window.state.cloudConfig && window.state.cloudConfig.endpoint) || "";
-      if (!endpoint) {
-        showToast("กรุณาตั้งค่า Web App URL (/exec) ที่ปุ่ม 'ซิงก์หลายเครื่อง' ก่อนแบคอัพ Drive", "warning");
-        openCloudSyncModal();
+    function renderStockTable() {
+      const tbody = document.getElementById("stock-table-body");
+      if (!tbody) return;
+
+      const search = String((document.getElementById("stock-search-input") && document.getElementById("stock-search-input").value) || "").trim().toLowerCase();
+      const brandFilter = (document.getElementById("stock-brand-filter") && document.getElementById("stock-brand-filter").value) || "";
+      const alertFilter = (document.getElementById("stock-alert-filter") && document.getElementById("stock-alert-filter").value) || "";
+
+      const filtered = (window.state.stock || []).filter(s => {
+        const brand = String(s.brand || "").trim();
+        if (brandFilter && brand !== brandFilter) return false;
+        const onlineQty = Number(s.online || 0);
+        const minStock = Number(s.minStock ?? 15);
+        if (alertFilter === "LOW" && onlineQty > minStock) return false;
+        if (alertFilter === "OUT" && onlineQty > 0) return false;
+
+        if (!search) return true;
+        return (
+          String(s.code || "").toLowerCase().includes(search) ||
+          String(s.sku || "").toLowerCase().includes(search) ||
+          String(s.name || "").toLowerCase().includes(search) ||
+          brand.toLowerCase().includes(search)
+        );
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400">ยังไม่มีข้อมูลสินค้าในคลัง (สามารถเพิ่มรหัส SKU ใหม่ หรือนำเข้าไฟล์สต็อกเข้า Google Sheets ได้)</td></tr>`;
         return;
       }
-      recordActionAudit(
-        "CLOUD_BACKUP",
-        "MANUAL_BACKUP_SHEETS_DRIVE",
-        `BKP-${new Date().toISOString().slice(0, 10)}`,
-        "สั่งแบคอัพทุกข้อมูลและบันทึกการกระทำลง Google Sheets และแยกโฟลเดอร์บน Google Drive",
-        {}
-      );
-      saveState();
-      await syncPushToCloud(false);
+
+      tbody.innerHTML = filtered.map((s, idx) => {
+        const code = String(s.code || s.sku || "");
+        const onlineQty = Number(s.online || 0);
+        const readyQty = Number(s.ready ?? onlineQty);
+        const minStock = Number(s.minStock ?? 15);
+        const statusClass = onlineQty === 0
+          ? "text-rose-600 font-extrabold"
+          : (onlineQty <= minStock ? "text-amber-600 font-bold" : "text-emerald-700 font-bold");
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-2.5 px-3 text-xs text-slate-500">${idx + 1}</td>
+            <td class="py-2.5 px-3 font-mono text-xs font-bold text-slate-800">${escapeHtml(code)}</td>
+            <td class="py-2.5 px-3 text-xs"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold">${escapeHtml(s.brand || "-")}</span></td>
+            <td class="py-2.5 px-3 text-xs font-semibold text-slate-900">${escapeHtml(s.name || "-")}</td>
+            <td class="py-2.5 px-3 text-right text-xs font-semibold text-slate-700">${Number(s.price || 0).toLocaleString("th-TH", { minimumFractionDigits: 2 })}</td>
+            <td class="py-2.5 px-3 text-right text-xs font-semibold text-slate-700">${readyQty.toLocaleString()}</td>
+            <td class="py-2.5 px-3 text-right text-xs ${statusClass}">${onlineQty.toLocaleString()}</td>
+            <td class="py-2.5 px-3 text-center">
+              <div class="inline-flex items-center gap-1">
+                <button type="button" onclick="adjustStockByDelta('${escapeHtml(code).replace(/'/g, "\\'")}', -1, 'ปรับลดด่วน -1')" class="w-7 h-7 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 font-bold text-xs">-</button>
+                <button type="button" onclick="adjustStockByDelta('${escapeHtml(code).replace(/'/g, "\\'")}', 1, 'ปรับเพิ่มด่วน +1')" class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 font-bold text-xs">+</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("");
     }
 
-    // =========================================================================
-    // 1.5 IMPORT TEMPLATES (.XLSX) FOR ORDERS & STOCK
-    // =========================================================================
+    function adjustStockByDelta(code, deltaQty, note = "ปรับยอดสต็อก") {
+      const item = (window.state.stock || []).find(s =>
+        String(s.code || "").trim().toLowerCase() === String(code || "").trim().toLowerCase() ||
+        String(s.sku || "").trim().toLowerCase() === String(code || "").trim().toLowerCase()
+      );
+      if (!item) {
+        showToast(`ไม่พบรหัสสินค้า ${code} ในคลัง`, "warning");
+        return;
+      }
+      const qtyChange = Number(deltaQty || 0);
+      if (!qtyChange) {
+        showToast("กรุณาระบุจำนวนที่ต้องการปรับ", "warning");
+        return;
+      }
+      const before = Number(item.online || 0);
+      const after = Math.max(0, before + qtyChange);
+      item.online = after;
+      item.ready = after;
+
+      const nowIso = new Date().toISOString();
+      window.state.movementLogs.unshift({
+        id: `LOG-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+        timestamp: nowIso,
+        dateOnly: nowIso.slice(0, 10),
+        type: qtyChange >= 0 ? "STOCK_IN" : "STOCK_ADJUST",
+        refNo: item.code,
+        shopOrSource: "ปรับยอดคลัง",
+        sku: item.sku || item.code,
+        itemName: item.name,
+        brand: item.brand,
+        deltaQty: qtyChange,
+        beforeOnline: before,
+        afterOnline: after,
+        note
+      });
+
+      recordActionAudit(
+        "STOCK",
+        "ADJUST_STOCK_QTY",
+        item.code,
+        `${note}: ${item.name} (${item.code}) จาก ${before} เป็น ${after} (${qtyChange >= 0 ? "+" : ""}${qtyChange})`,
+        { code: item.code, before, after, delta: qtyChange, note }
+      );
+      saveState();
+      showToast(`อัปเดตสต็อก ${item.code} เป็น ${after} ชิ้นแล้ว`, "success");
+    }
+
+    function applyQuickStockAdjust() {
+      const code = String((document.getElementById("quick-stock-code") && document.getElementById("quick-stock-code").value) || "").trim();
+      const brand = String((document.getElementById("quick-stock-brand") && document.getElementById("quick-stock-brand").value) || "").trim();
+      const delta = Number((document.getElementById("quick-stock-qty") && document.getElementById("quick-stock-qty").value) || 0);
+      const note = String((document.getElementById("quick-stock-note") && document.getElementById("quick-stock-note").value) || "").trim() || "คีย์ด่วนปรับยอดสต็อก";
+
+      if (!code) {
+        showToast("กรุณาสแกนบาร์โค้ดหรือพิมพ์รหัส SKU", "warning");
+        return;
+      }
+      const existing = (window.state.stock || []).find(s =>
+        String(s.code || "").trim().toLowerCase() === code.toLowerCase() ||
+        String(s.sku || "").trim().toLowerCase() === code.toLowerCase()
+      );
+      if (existing) {
+        if (brand) existing.brand = brand;
+        adjustStockByDelta(existing.code, delta, note);
+      } else {
+        const initQty = Math.max(0, delta);
+        window.state.stock.unshift({
+          code,
+          sku: code,
+          brand: brand || "General",
+          name: `สินค้าใหม่ ${code}`,
+          price: 0,
+          minStock: 15,
+          ready: initQty,
+          online: initQty
+        });
+        recordActionAudit("STOCK", "QUICK_ADD_SKU", code, `เพิ่ม SKU ด่วน ${code} (แบรนด์: ${brand || "General"}, เริ่มต้น ${initQty})`, { code, brand, initQty });
+        saveState();
+        showToast(`เพิ่ม SKU ${code} เข้าคลังเรียบร้อยแล้ว`, "success");
+      }
+      if (document.getElementById("quick-stock-note")) document.getElementById("quick-stock-note").value = "";
+    }
+
+    function openAddSkuModal() {
+      document.getElementById("new-sku-code").value = "";
+      document.getElementById("new-sku-brand").value = "";
+      document.getElementById("new-sku-name").value = "";
+      document.getElementById("new-sku-price").value = "0";
+      document.getElementById("new-sku-qty").value = "0";
+      const modal = document.getElementById("modal-add-sku");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeAddSkuModal() {
+      const modal = document.getElementById("modal-add-sku");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function saveNewSkuItem() {
+      const code = String(document.getElementById("new-sku-code").value || "").trim();
+      const brand = String(document.getElementById("new-sku-brand").value || "").trim();
+      const name = String(document.getElementById("new-sku-name").value || "").trim();
+      const price = Math.max(0, Number(document.getElementById("new-sku-price").value || 0));
+      const qty = Math.max(0, Number(document.getElementById("new-sku-qty").value || 0));
+
+      if (!code || !brand || !name) {
+        showToast("กรุณากรอก บาร์โค้ด/SKU, แบรนด์ และชื่อสินค้าให้ครบถ้วน", "warning");
+        return;
+      }
+
+      window.state.stock.unshift({
+        code,
+        sku: code,
+        brand,
+        name,
+        price,
+        minStock: 15,
+        ready: qty,
+        online: qty
+      });
+
+      recordActionAudit(
+        "STOCK",
+        "ADD_NEW_SKU",
+        code,
+        `เพิ่มสินค้าใหม่ ${name} (${code}) แบรนด์ "${brand}" ราคา ฿${price} จำนวน ${qty}`,
+        { code, brand, name, price, qty }
+      );
+      closeAddSkuModal();
+      saveState();
+      showToast(`เพิ่มรหัสสินค้า ${code} เรียบร้อยแล้ว`, "success");
+    }
+
+    function parseStockRowsFromSheet(rows) {
+      return (rows || [])
+        .map((r, idx) => {
+          const code = String(r["Barcode"] || r["barcode"] || r["SKU"] || r["sku"] || r["รหัสสินค้า"] || r["code"] || "").trim();
+          const sku = String(r["SKU"] || r["sku"] || code).trim();
+          const name = String(r["ชื่อสินค้า"] || r["Product Name"] || r["Item Name"] || r["name"] || "").trim();
+          const brand = String(r["แบรนด์"] || r["Brand"] || r["brand"] || "General").trim();
+          if (!code && !name) return null;
+          const price = Number(r["ราคาขาย"] || r["Price"] || r["price"] || 0) || 0;
+          const online = Number(r["Stock DGS ตัด ออนไลน์"] ?? r["Stock DGS ตัดออนไลน์"] ?? r["Stock Online"] ?? r["คงเหลือพร้อมขาย"] ?? r["online"] ?? r["qty"] ?? 0) || 0;
+          const ready = Number(r["คงเหลือพร้อมขาย"] ?? r["Ready Stock"] ?? r["ready"] ?? online) || online;
+          return {
+            code: code || `SKU-${idx + 1}`,
+            sku: sku || code || `SKU-${idx + 1}`,
+            brand: brand || "General",
+            name: name || code,
+            price,
+            minStock: 15,
+            ready,
+            online
+          };
+        })
+        .filter(Boolean);
+    }
+
+    function handleStockOverwriteSelected(event) {
+      const file = event && event.target && event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: "array" });
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: "" });
+          const parsedStock = parseStockRowsFromSheet(rows);
+          if (parsedStock.length === 0) {
+            showToast("ไม่พบข้อมูลสินค้าในไฟล์สต็อกที่เลือก", "warning");
+            return;
+          }
+          pendingOverwriteStockRows = { rows: parsedStock, fileName: file.name };
+          document.getElementById("overwrite-stock-count").textContent = String(parsedStock.length);
+          const modal = document.getElementById("modal-confirm-stock-overwrite");
+          modal.classList.remove("hidden");
+          modal.classList.add("flex");
+        } catch (err) {
+          console.error(err);
+          showToast("ไม่สามารถอ่านไฟล์สต็อกได้", "error");
+        }
+      };
+      reader.readAsArrayBuffer(file);
+      event.target.value = "";
+    }
+
+    function handleTopStockImport(event) {
+      handleStockOverwriteSelected(event);
+    }
+
+    function closeStockOverwriteModal() {
+      const modal = document.getElementById("modal-confirm-stock-overwrite");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+      pendingOverwriteStockRows = null;
+    }
+
+    async function confirmApplyStockOverwrite() {
+      if (!pendingOverwriteStockRows || !Array.isArray(pendingOverwriteStockRows.rows)) {
+        closeStockOverwriteModal();
+        return;
+      }
+      const { rows: stockToUpload, fileName } = pendingOverwriteStockRows;
+      closeStockOverwriteModal();
+
+      recordActionAudit(
+        "STOCK",
+        "UPLOAD_STOCK_TO_SHEETS_ONLY",
+        fileName,
+        `อัปโหลดไฟล์สต็อก ${fileName} จำนวน ${stockToUpload.length} SKU เข้า Google Sheets โดยตรง`,
+        { fileName, skuCount: stockToUpload.length, storedIn: "Google_Sheets_Only" }
+      );
+      saveState();
+
+      try {
+        showToast(`กำลังส่งสต็อก ${stockToUpload.length} SKU ไปเก็บใน Google Sheets...`, "info");
+        const resp = await pushUploadedBatchToGoogleSheets("uploadStockToSheet", {
+          fileName,
+          stock: stockToUpload
+        });
+        if (resp && resp.ok) {
+          showToast(`ส่งสต็อก ${stockToUpload.length} SKU เข้า Google Sheets สำเร็จ`, "success");
+        } else if (resp && resp.reason === "NO_ENDPOINT") {
+          showToast("อ่านไฟล์สต็อกแล้ว แต่ยังไม่ได้ตั้งค่า Web App URL ของ Google Sheets ที่ปุ่ม 'ซิงก์หลายเครื่อง'", "warning");
+          openCloudSyncModal();
+        } else {
+          showToast((resp && resp.error) || "ส่งข้อมูลสต็อกเข้า Google Sheets ไม่สำเร็จ", "error");
+        }
+      } catch (err) {
+        showToast("เชื่อมต่อ Google Sheets ไม่สำเร็จ กรุณาตรวจสอบ Web App URL", "error");
+      }
+    }
+
     function syncTaxFormFromCompany() {
       const comp = window.state.company || DEFAULT_COMPANY;
       const nameEl = document.getElementById("tax-seller-name");
       const addrEl = document.getElementById("tax-seller-address");
       const taxEl = document.getElementById("tax-seller-taxid");
-      if (nameEl && !nameEl.dataset.initialized) {
-        nameEl.value = comp.name || DEFAULT_COMPANY.name;
-        nameEl.dataset.initialized = "1";
-      }
-      if (addrEl && !addrEl.dataset.initialized) {
-        addrEl.value = comp.address || DEFAULT_COMPANY.address;
-        addrEl.dataset.initialized = "1";
-      }
-      if (taxEl && !taxEl.dataset.initialized) {
-        taxEl.value = comp.taxId || DEFAULT_COMPANY.taxId;
-        taxEl.dataset.initialized = "1";
-      }
+      if (nameEl && document.activeElement !== nameEl) nameEl.value = comp.name || DEFAULT_COMPANY.name;
+      if (addrEl && document.activeElement !== addrEl) addrEl.value = comp.address || DEFAULT_COMPANY.address;
+      if (taxEl && document.activeElement !== taxEl) taxEl.value = comp.taxId || DEFAULT_COMPANY.taxId;
+
       const docNoEl = document.getElementById("tax-doc-no");
-      if (docNoEl && !docNoEl.value) {
-        docNoEl.value = `IV${new Date().toISOString().slice(2, 8).replace(/-/g, "")}-0001`;
-      }
       const docDateEl = document.getElementById("tax-doc-date");
+      if (docNoEl && !docNoEl.value) {
+        const ym = new Date().toISOString().slice(0, 7).replace(/-/g, "");
+        docNoEl.value = `IV${ym}-0001`;
+      }
       if (docDateEl && !docDateEl.value) {
         docDateEl.value = new Date().toISOString().slice(0, 10);
       }
     }
 
     function syncCompanyInfoFromTaxForm() {
-      window.state.company = Object.assign({}, window.state.company || DEFAULT_COMPANY, {
-        name: document.getElementById("tax-seller-name").value || DEFAULT_COMPANY.name,
-        address: document.getElementById("tax-seller-address").value || DEFAULT_COMPANY.address,
-        taxId: document.getElementById("tax-seller-taxid").value || DEFAULT_COMPANY.taxId
-      });
+      window.state.company.name = document.getElementById("tax-seller-name").value || DEFAULT_COMPANY.name;
+      window.state.company.address = document.getElementById("tax-seller-address").value || DEFAULT_COMPANY.address;
+      window.state.company.taxId = document.getElementById("tax-seller-taxid").value || DEFAULT_COMPANY.taxId;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(window.state));
       renderTaxPreview();
-      saveState();
     }
 
     function handleCompanyLogoUpload(event) {
@@ -2309,228 +2052,283 @@ showToast("เชื่อมต่อ Google Sheets ไม่สำเร็จ
       const reader = new FileReader();
       reader.onload = function (e) {
         window.state.company.logoDataUrl = String(e.target.result || "");
-        recordActionAudit("TAX", "UPLOAD_COMPANY_LOGO", file.name, `แนบไฟล์โลโก้บริษัท (${file.name}) บนหัวใบกำกับภาษี A4`, { fileName: file.name });
+        recordActionAudit("TAX", "UPLOAD_COMPANY_LOGO", file.name, `อัปโหลดโลโก้บริษัท (${file.name}) สำหรับใบกำกับภาษี A4`, { fileName: file.name });
         saveState();
-        renderTaxPreview();
-        showToast("แนบไฟล์โลโก้บริษัทเรียบร้อยแล้ว", "success");
+        showToast("แนบโลโก้บริษัทเรียบร้อยแล้ว", "success");
       };
       reader.readAsDataURL(file);
-      event.target.value = "";
     }
 
     function clearCompanyLogo() {
       window.state.company.logoDataUrl = "";
-      recordActionAudit("TAX", "CLEAR_COMPANY_LOGO", "LOGO", "ล้างไฟล์โลโก้บริษัทบนใบกำกับภาษี A4", {});
+      recordActionAudit("TAX", "CLEAR_COMPANY_LOGO", "LOGO", "ล้างโลโก้บริษัทบนใบกำกับภาษี A4", {});
       saveState();
-      renderTaxPreview();
+      showToast("ล้างโลโก้บริษัทแล้ว", "info");
     }
 
-    function numberToThaiBaht(amount) {
-      const num = Number(amount || 0);
-      if (isNaN(num) || num === 0) return "(ศูนย์บาทถ้วน)";
-      const fixed = num.toFixed(2);
-      const parts = fixed.split(".");
-      const bahtInt = parseInt(parts[0], 10);
-      const satangInt = parseInt(parts[1], 10);
+    function bahtText(amount) {
+      const num = Math.round((Number(amount || 0) + Number.EPSILON) * 100) / 100;
+      if (num === 0) return "ศูนย์บาทถ้วน";
+      const txtNum = ["ศูนย์", "หนึ่ง", "สอง", "สาม", "สี่", "ห้า", "หก", "เจ็ด", "แปด", "เก้า"];
+      const txtRank = ["", "สิบ", "ร้อย", "พัน", "หมื่น", "แสน", "ล้าน"];
 
-      const digits = ["ศูนย์", "หนึ่ง", "สอง", "สาม", "สี่", "ห้า", "หก", "เจ็ด", "แปด", "เก้า"];
-      const positions = ["", "สิบ", "ร้อย", "พัน", "หมื่น", "แสน", "ล้าน"];
-
-      function readChunk(n) {
-        if (n === 0) return "";
-        let str = "";
-        const s = String(n);
-        const len = s.length;
+      function readInt(nStr) {
+        const len = nStr.length;
+        let out = "";
         for (let i = 0; i < len; i++) {
-          const d = parseInt(s[i], 10);
+          const d = parseInt(nStr.charAt(i), 10);
           const pos = len - i - 1;
-          if (d === 0) continue;
-          if (pos === 1 && d === 1) {
-            str += "สิบ";
-          } else if (pos === 1 && d === 2) {
-            str += "ยี่สิบ";
-          } else if (pos === 0 && d === 1 && len > 1) {
-            str += "เอ็ด";
-          } else {
-            str += digits[d] + positions[pos];
+          if (d !== 0) {
+            if (pos === 1 && d === 1) {
+              out += "สิบ";
+            } else if (pos === 1 && d === 2) {
+              out += "ยี่สิบ";
+            } else if (pos === 0 && d === 1 && len > 1 && parseInt(nStr.charAt(i - 1), 10) !== 0) {
+              out += "เอ็ด";
+            } else {
+              out += txtNum[d] + txtRank[pos];
+            }
           }
         }
-        return str;
+        return out;
       }
 
-      let bahtText = "";
-      if (bahtInt > 0) {
-        if (bahtInt >= 1000000) {
-          const millions = Math.floor(bahtInt / 1000000);
-          const rem = bahtInt % 1000000;
-          bahtText += readChunk(millions) + "ล้าน" + readChunk(rem);
+      const parts = num.toFixed(2).split(".");
+      const intPart = parts[0];
+      const satangPart = parts[1];
+
+      let bahtStr = "";
+      if (parseInt(intPart, 10) > 0) {
+        if (intPart.length > 6) {
+          const millions = intPart.slice(0, intPart.length - 6);
+          const rest = intPart.slice(intPart.length - 6);
+          bahtStr += readInt(millions) + "ล้าน" + readInt(rest);
         } else {
-          bahtText += readChunk(bahtInt);
+          bahtStr += readInt(intPart);
         }
-        bahtText += "บาท";
+        bahtStr += "บาท";
       }
 
-      if (satangInt > 0) {
-        bahtText += readChunk(satangInt) + "สตางค์";
+      if (parseInt(satangPart, 10) === 0) {
+        bahtStr += "ถ้วน";
       } else {
-        bahtText += "ถ้วน";
+        bahtStr += readInt(satangPart) + "สตางค์";
       }
-      return `(${bahtText})`;
+      return bahtStr;
     }
 
     function renderTaxPreview() {
       const comp = window.state.company || DEFAULT_COMPANY;
-      const sellerName = (document.getElementById("tax-seller-name") && document.getElementById("tax-seller-name").value) || comp.name;
-      const sellerAddress = (document.getElementById("tax-seller-address") && document.getElementById("tax-seller-address").value) || comp.address;
-      const sellerTaxId = (document.getElementById("tax-seller-taxid") && document.getElementById("tax-seller-taxid").value) || comp.taxId;
-
-      const docNo = (document.getElementById("tax-doc-no") && document.getElementById("tax-doc-no").value) || "IV202612-0001";
-      const docDateRaw = (document.getElementById("tax-doc-date") && document.getElementById("tax-doc-date").value) || new Date().toISOString().slice(0, 10);
-      const orderRef = (document.getElementById("tax-order-ref") && document.getElementById("tax-order-ref").value) || "-";
-      const vatMode = (document.getElementById("tax-vat-mode") && document.getElementById("tax-vat-mode").value) || "INC";
-      const buyerName = (document.getElementById("tax-buyer-name") && document.getElementById("tax-buyer-name").value) || "ลูกค้าทั่วไป";
-      const buyerId = (document.getElementById("tax-buyer-id") && document.getElementById("tax-buyer-id").value) || "-";
-      const buyerBranch = (document.getElementById("tax-buyer-branch") && document.getElementById("tax-buyer-branch").value) || "สำนักงานใหญ่";
-      const buyerAddress = (document.getElementById("tax-buyer-address") && document.getElementById("tax-buyer-address").value) || "-";
-
       const logoBox = document.getElementById("a4-logo-box");
       if (logoBox) {
         if (comp.logoDataUrl) {
-          logoBox.innerHTML = `<img src="${comp.logoDataUrl}" alt="Company Logo" class="w-full h-full object-contain p-1" />`;
+          logoBox.innerHTML = `<img src="${comp.logoDataUrl}" alt="Company Logo" class="max-w-full max-h-full object-contain" />`;
         } else {
           logoBox.innerHTML = `<span class="text-sm font-extrabold text-indigo-700">DGS</span>`;
         }
       }
 
-      const dateParts = String(docDateRaw).split("-");
-      const formattedDate = dateParts.length === 3 ? `${dateParts[2]}/${dateParts[1]}/${dateParts[0]}` : docDateRaw;
+      document.getElementById("a4-seller-name").textContent = comp.name || DEFAULT_COMPANY.name;
+      document.getElementById("a4-seller-address").textContent = comp.address || DEFAULT_COMPANY.address;
+      document.getElementById("a4-seller-taxid").textContent = `เลขประจำตัวผู้เสียภาษีอากร: ${comp.taxId || DEFAULT_COMPANY.taxId} (สำนักงานใหญ่)`;
 
-      document.getElementById("a4-seller-name").textContent = sellerName;
-      document.getElementById("a4-seller-address").textContent = sellerAddress;
-      document.getElementById("a4-seller-taxid").textContent = `เลขประจำตัวผู้เสียภาษีอากร: ${sellerTaxId} (สำนักงานใหญ่)`;
+      const docNo = document.getElementById("tax-doc-no").value || "IV202612-0001";
+      const docDateRaw = document.getElementById("tax-doc-date").value || new Date().toISOString().slice(0, 10);
+      const dateParts = docDateRaw.split("-");
+      const docDateFmt = dateParts.length === 3 ? `${dateParts[2]}/${dateParts[1]}/${dateParts[0]}` : docDateRaw;
+
       document.getElementById("a4-doc-no").textContent = docNo;
-      document.getElementById("a4-doc-date").textContent = formattedDate;
-      document.getElementById("a4-buyer-name").textContent = buyerName;
-      document.getElementById("a4-buyer-address").textContent = buyerAddress;
-      document.getElementById("a4-buyer-id").textContent = buyerId;
-      document.getElementById("a4-buyer-branch").textContent = buyerBranch;
-      document.getElementById("a4-order-ref").textContent = orderRef;
+      document.getElementById("a4-doc-date").textContent = docDateFmt;
+      document.getElementById("a4-order-ref").textContent = document.getElementById("tax-order-ref").value || "-";
+      document.getElementById("a4-buyer-name").textContent = document.getElementById("tax-buyer-name").value || "ลูกค้าทั่วไป";
+      document.getElementById("a4-buyer-id").textContent = document.getElementById("tax-buyer-id").value || "-";
+      document.getElementById("a4-buyer-branch").textContent = document.getElementById("tax-buyer-branch").value || "สำนักงานใหญ่";
+      document.getElementById("a4-buyer-address").textContent = document.getElementById("tax-buyer-address").value || "-";
 
-      const items = Array.isArray(window.currentTaxItems) && window.currentTaxItems.length > 0
-        ? window.currentTaxItems
-        : [];
-
+      const items = Array.isArray(window.currentTaxItems) ? window.currentTaxItems : [];
       const tbody = document.getElementById("a4-items-tbody");
       let rawSum = 0;
 
       if (items.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" class="border border-slate-300 py-6 text-center text-slate-400">ยังไม่มีรายการสินค้าในใบกำกับภาษี (กด "ออกใบกำกับภาษี" จากรายการออเดอร์เพื่อดึงข้อมูล)</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="border border-slate-300 py-6 text-center text-slate-400">ยังไม่มีรายการสินค้า กดปุ่ม "ออกใบกำกับภาษี" ในรายการออเดอร์เพื่อดึงรายการสินค้า</td></tr>`;
       } else {
         tbody.innerHTML = items.map((it, idx) => {
           const qty = Number(it.qty || 1);
           const price = Number(it.price || 0);
-          const amt = qty * price;
-          rawSum += amt;
+          const lineAmt = qty * price;
+          rawSum += lineAmt;
           return `
             <tr>
-              <td class="border border-slate-300 py-1.5 px-2 text-center">${idx + 1}</td>
-              <td class="border border-slate-300 py-1.5 px-2 font-mono">${escapeHtml(it.sku || it.code || "-")}</td>
-              <td class="border border-slate-300 py-1.5 px-2">${escapeHtml(it.name || "-")}</td>
-              <td class="border border-slate-300 py-1.5 px-2 text-center">${qty.toLocaleString()}</td>
-              <td class="border border-slate-300 py-1.5 px-2 text-right">${price.toLocaleString("th-TH", { minimumFractionDigits: 2 })}</td>
-              <td class="border border-slate-300 py-1.5 px-2 text-right font-semibold">${amt.toLocaleString("th-TH", { minimumFractionDigits: 2 })}</td>
+              <td class="border border-slate-300 py-2 px-2 text-center">${idx + 1}</td>
+              <td class="border border-slate-300 py-2 px-2 font-mono">${escapeHtml(it.sku || it.code || "-")}</td>
+              <td class="border border-slate-300 py-2 px-2">${escapeHtml(it.name || "-")}</td>
+              <td class="border border-slate-300 py-2 px-2 text-center">${qty.toLocaleString()}</td>
+              <td class="border border-slate-300 py-2 px-2 text-right">${price.toLocaleString("th-TH", { minimumFractionDigits: 2 })}</td>
+              <td class="border border-slate-300 py-2 px-2 text-right font-semibold">${lineAmt.toLocaleString("th-TH", { minimumFractionDigits: 2 })}</td>
             </tr>
           `;
         }).join("");
       }
 
+      const vatMode = document.getElementById("tax-vat-mode").value || "INC";
       let subtotal = 0;
       let vat = 0;
       let grandTotal = 0;
 
-      if (vatMode === "EXC") {
-        subtotal = rawSum;
-        vat = +(subtotal * 0.07).toFixed(2);
-        grandTotal = +(subtotal + vat).toFixed(2);
+      if (vatMode === "INC") {
+        grandTotal = rawSum;
+        subtotal = Math.round((grandTotal / 1.07) * 100) / 100;
+        vat = Math.round((grandTotal - subtotal) * 100) / 100;
       } else {
-        grandTotal = +rawSum.toFixed(2);
-        subtotal = +(grandTotal / 1.07).toFixed(2);
-        vat = +(grandTotal - subtotal).toFixed(2);
+        subtotal = rawSum;
+        vat = Math.round(subtotal * 0.07 * 100) / 100;
+        grandTotal = Math.round((subtotal + vat) * 100) / 100;
       }
 
       document.getElementById("a4-subtotal").textContent = subtotal.toLocaleString("th-TH", { minimumFractionDigits: 2 });
       document.getElementById("a4-vat").textContent = vat.toLocaleString("th-TH", { minimumFractionDigits: 2 });
       document.getElementById("a4-grandtotal").textContent = grandTotal.toLocaleString("th-TH", { minimumFractionDigits: 2 });
-      document.getElementById("a4-thai-baht-text").textContent = numberToThaiBaht(grandTotal);
+      document.getElementById("a4-thai-baht-text").textContent = `(${bahtText(grandTotal)})`;
     }
 
     function saveCurrentTaxInvoice() {
       const docNo = document.getElementById("tax-doc-no").value || `IV-${Date.now()}`;
       const docDate = document.getElementById("tax-doc-date").value || new Date().toISOString().slice(0, 10);
-      const vatMode = document.getElementById("tax-vat-mode").value || "INC";
       const buyerName = document.getElementById("tax-buyer-name").value || "ลูกค้าทั่วไป";
       const buyerId = document.getElementById("tax-buyer-id").value || "";
       const orderRef = document.getElementById("tax-order-ref").value || "";
-      const grandText = document.getElementById("a4-grandtotal").textContent || "0";
-      const grandTotal = parseFloat(String(grandText).replace(/,/g, "")) || 0;
+      const grandTotalText = document.getElementById("a4-grandtotal").textContent || "0";
+      const grandTotal = Number(String(grandTotalText).replace(/,/g, "")) || 0;
 
-      const record = {
+      const invObj = {
         savedAt: new Date().toISOString(),
         docType: "FULL",
         docNo,
         docDate,
-        vatMode,
+        vatMode: document.getElementById("tax-vat-mode").value || "INC",
         buyerName,
         buyerId,
+        buyerBranch: document.getElementById("tax-buyer-branch").value || "สำนักงานใหญ่",
+        buyerAddress: document.getElementById("tax-buyer-address").value || "",
         orderRef,
         grandTotal,
-        items: window.currentTaxItems || []
+        items: Array.isArray(window.currentTaxItems) ? window.currentTaxItems : []
       };
 
-      window.state.taxInvoices.unshift(record);
+      window.state.taxInvoices.unshift(invObj);
       recordActionAudit(
         "TAX",
         "SAVE_TAX_INVOICE",
         docNo,
-        `บันทึกใบกำกับภาษีเลขที่ ${docNo} ผู้ซื้อ "${buyerName}" ยอดรวม ฿${grandTotal.toLocaleString("th-TH", { minimumFractionDigits: 2 })}`,
-        record
+        `บันทึกใบกำกับภาษีเลขที่ ${docNo} ผู้ซื้อ "${buyerName}" อ้างอิง ${orderRef || "-"} ยอดสุทธิ ฿${grandTotal.toLocaleString("th-TH", { minimumFractionDigits: 2 })}`,
+        invObj
       );
       saveState();
-      showToast(`บันทึกใบกำกับภาษี ${docNo} เรียบร้อยแล้ว`, "success");
+      showToast(`บันทึกใบกำกับภาษีเลขที่ ${docNo} เรียบร้อยแล้ว`, "success");
     }
 
     function printTaxInvoiceAndLog() {
       const docNo = document.getElementById("tax-doc-no").value || "IV-PRINT";
       const buyerName = document.getElementById("tax-buyer-name").value || "ลูกค้าทั่วไป";
-      recordActionAudit(
-        "TAX",
-        "PRINT_TAX_INVOICE_A4",
-        docNo,
-        `สั่งพิมพ์ใบกำกับภาษี A4 เลขที่ ${docNo} (ผู้ซื้อ: ${buyerName})`,
-        { docNo, buyerName }
-      );
+      recordActionAudit("TAX", "PRINT_TAX_INVOICE_A4", docNo, `สั่งพิมพ์ใบกำกับภาษี A4 เลขที่ ${docNo} (ผู้ซื้อ: ${buyerName})`, { docNo, buyerName });
       saveState();
       window.print();
     }
 
-    // =========================================================================
-    // 9. EXPORT EXCEL / JSON / AUDIT CSV & RESTORE JSON
-    // =========================================================================
+    function toggleAutoSyncOnAction(enabled) {
+      window.state.cloudConfig.autoSyncOnAction = Boolean(enabled);
+      recordActionAudit(
+        "CLOUD_BACKUP",
+        enabled ? "ENABLE_AUTO_SYNC_ON_ACTION" : "DISABLE_AUTO_SYNC_ON_ACTION",
+        "AUTO-SYNC",
+        enabled ? "เปิดการซิงก์ทุกการกระทำขึ้น Google Sheets & Google Drive อัตโนมัติ" : "ปิดการซิงก์อัตโนมัติรายเหตุการณ์",
+        { autoSyncOnAction: Boolean(enabled) }
+      );
+      saveState();
+      showToast(enabled ? "เปิดซิงก์ทุกการกระทำอัตโนมัติแล้ว" : "ปิดซิงก์อัตโนมัติแล้ว", "info");
+    }
+
+    function renderAuditLogTable() {
+      const tbody = document.getElementById("audit-log-table-body");
+      const lastBackupEl = document.getElementById("audit-last-backup-info");
+      if (!tbody) return;
+
+      if (lastBackupEl && window.state.lastBackupMeta && window.state.lastBackupMeta.dateStamp) {
+        const meta = window.state.lastBackupMeta;
+        lastBackupEl.innerHTML = `แบคอปล่าสุด: <strong class="mx-1 text-emerald-700">${escapeHtml(meta.dateStamp)}</strong> • โฟลเดอร์ <code class="text-[11px] bg-slate-100 px-1.5 py-0.5 rounded">${escapeHtml(meta.rootFolderName || "DGS_WMS_Backups")}/${escapeHtml(meta.dateStamp)}</code>`;
+      }
+
+      const search = String((document.getElementById("audit-search-input") && document.getElementById("audit-search-input").value) || "").trim().toLowerCase();
+      const catFilter = (document.getElementById("audit-category-filter") && document.getElementById("audit-category-filter").value) || "";
+
+      const list = (window.state.auditLogs || []).filter(item => {
+        if (catFilter && String(item.category || "") !== catFilter) return false;
+        if (!search) return true;
+        return (
+          String(item.action || "").toLowerCase().includes(search) ||
+          String(item.refNo || "").toLowerCase().includes(search) ||
+          String(item.detail || "").toLowerCase().includes(search) ||
+          String(item.operator || "").toLowerCase().includes(search)
+        );
+      });
+
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">ยังไม่มีรายการบันทึกการกระทำที่ตรงกับเงื่อนไข</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.slice(0, 200).map(item => {
+        const timeLabel = String(item.timestamp || "").replace("T", " ").slice(0, 19);
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-2.5 px-3 font-mono text-xs text-slate-600 whitespace-nowrap">${escapeHtml(timeLabel)}</td>
+            <td class="py-2.5 px-3 text-xs font-semibold text-slate-800 whitespace-nowrap">${escapeHtml(item.operator || "-")}</td>
+            <td class="py-2.5 px-3 text-xs">
+              <span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold text-[11px]">${escapeHtml(item.category || "SYSTEM")}</span>
+              <div class="font-semibold text-slate-700 mt-0.5">${escapeHtml(item.action || "")}</div>
+            </td>
+            <td class="py-2.5 px-3 font-mono text-xs font-bold text-slate-800 whitespace-nowrap">${escapeHtml(item.refNo || "-")}</td>
+            <td class="py-2.5 px-3 text-xs text-slate-700">${escapeHtml(item.detail || "")}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function exportAuditLogCsv() {
+      const rows = (window.state.auditLogs || []).map(a => ({
+        id: a.id,
+        timestamp: a.timestamp,
+        dateOnly: a.dateOnly,
+        operator: a.operator,
+        category: a.category,
+        action: a.action,
+        refNo: a.refNo,
+        detail: a.detail,
+        metaJson: a.metaJson || "{}"
+      }));
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ note: "No audit logs" }]);
+      XLSX.utils.book_append_sheet(wb, ws, "Activity_Audit_Log");
+      const fname = `Activity_Audit_Log_${new Date().toISOString().slice(0, 10)}.xlsx`;
+      XLSX.writeFile(wb, fname);
+      showToast("ดาวน์โหลดบันทึกการกระทำเรียบร้อยแล้ว", "success");
+    }
+
     function exportStockOnlyExcel() {
       const rows = (window.state.stock || []).map((s, idx) => ({
         "ลำดับ": idx + 1,
-        "Barcode": s.code || "",
-        "SKU": s.sku || s.code || "",
-        "แบรนด์": s.brand || "",
-        "ชื่อสินค้า": s.name || "",
+        "Barcode": s.code,
+        "SKU": s.sku || s.code,
+        "แบรนด์": s.brand,
+        "ชื่อสินค้า": s.name,
         "ราคาขาย": Number(s.price || 0),
-        "คงเหลือพร้อมขาย": Number(s.ready || 0),
+        "คงเหลือพร้อมขาย": Number(s.ready ?? s.online ?? 0),
         "Stock DGS ตัด ออนไลน์": Number(s.online || 0)
       }));
       const wb = XLSX.utils.book_new();
-      const ws = XLSX.utils.json_to_sheet(rows);
+      const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ "Barcode": "", "SKU": "", "แบรนด์": "", "ชื่อสินค้า": "", "ราคาขาย": 0, "คงเหลือพร้อมขาย": 0, "Stock DGS ตัด ออนไลน์": 0 }]);
       XLSX.utils.book_append_sheet(wb, ws, "stock_DGS26");
-      const fname = `stock_DGS26_${new Date().toISOString().slice(0, 10)}.xlsx`;
+      const fname = `stock_DGS26_Backup_${new Date().toISOString().slice(0, 10)}.xlsx`;
       XLSX.writeFile(wb, fname);
       recordActionAudit("STOCK", "EXPORT_STOCK_EXCEL", fname, `ดาวน์โหลดไฟล์สต็อกสินค้า (.xlsx) จำนวน ${rows.length} รายการ`, { fileName: fname, count: rows.length });
       saveState();
@@ -2541,68 +2339,43 @@ showToast("เชื่อมต่อ Google Sheets ไม่สำเร็จ
       const wb = XLSX.utils.book_new();
       const stockRows = (window.state.stock || []).map((s, idx) => ({
         "ลำดับ": idx + 1,
-        "Barcode": s.code || "",
-        "SKU": s.sku || s.code || "",
-        "แบรนด์": s.brand || "",
-        "ชื่อสินค้า": s.name || "",
+        "Barcode": s.code,
+        "SKU": s.sku || s.code,
+        "แบรนด์": s.brand,
+        "ชื่อสินค้า": s.name,
         "ราคาขาย": Number(s.price || 0),
-        "คงเหลือพร้อมขาย": Number(s.ready || 0),
+        "คงเหลือพร้อมขาย": Number(s.ready ?? s.online ?? 0),
         "Stock DGS ตัด ออนไลน์": Number(s.online || 0)
       }));
-      const orderRows = [];
-      (window.state.orders || []).forEach(o => {
-        (o.items || []).forEach(it => {
-          orderRows.push({
-            "orderNumber": o.orderNo || "",
-            "orderDate": o.orderDate || "",
-            "ชื่อร้านค้า": o.shopCode || "",
-            "status": o.orderStatus || "",
-            "sellerSku": it.sku || it.code || "",
-            "itemName": it.name || "",
-            "quantity": Number(it.qty || 1),
-            "paidPrice": Number(it.price || 0),
-            "shippingName": o.recipientName || "",
-            "taxCode": o.taxId || "",
-            "shippingAddress": o.address || "",
-            "shippingProvider": o.courier || "",
-            "trackingCode": o.trackingNo || "",
-            "stockConfirmed": o.stockConfirmed ? "YES" : "NO"
-          });
-        });
-      });
+      const orderRows = (window.state.orders || []).map(o => ({
+        "orderNumber": o.orderNo,
+        "orderDate": o.orderDate,
+        "ชื่อร้านค้า": o.shopCode,
+        "status": o.orderStatus,
+        "shippingName": o.recipientName,
+        "shippingProvider": o.courier,
+        "trackingCode": o.trackingNo,
+        "stockConfirmed": o.stockConfirmed ? "YES" : "NO",
+        "itemsSummary": (o.items || []).map(it => `${it.sku || it.code} x${it.qty}`).join(" | ")
+      }));
       const auditRows = (window.state.auditLogs || []).map(a => ({
-        "วัน-เวลา": a.timestamp || "",
-        "ผู้ใช้งาน": a.operator || "",
-        "หมวด": a.category || "",
-        "การกระทำ": a.action || "",
-        "เลขอ้างอิง": a.refNo || "",
-        "รายละเอียด": a.detail || ""
+        "timestamp": a.timestamp,
+        "operator": a.operator,
+        "category": a.category,
+        "action": a.action,
+        "refNo": a.refNo,
+        "detail": a.detail
       }));
 
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(stockRows), "stock_DGS26");
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(orderRows), "Daily_Orders");
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(auditRows), "Activity_Audit_Log");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(stockRows.length ? stockRows : [{ "SKU": "" }]), "stock_DGS26");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(orderRows.length ? orderRows : [{ "orderNumber": "" }]), "Daily_Orders");
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(auditRows.length ? auditRows : [{ "action": "" }]), "Activity_Audit_Log");
 
-      const fname = `DGS_WMS_Report_${new Date().toISOString().slice(0, 10)}.xlsx`;
+      const fname = `DGS_WMS_Full_Export_${new Date().toISOString().slice(0, 10)}.xlsx`;
       XLSX.writeFile(wb, fname);
-      recordActionAudit("SYSTEM", "EXPORT_FULL_EXCEL", fname, `ดาวน์โหลดรายงาน Excel ชุดเต็ม (${fname})`, { fileName: fname });
+      recordActionAudit("SYSTEM", "EXPORT_FULL_EXCEL", fname, `ส่งออกข้อมูลทั้งหมดเป็นไฟล์ Excel (${fname})`, { fileName: fname });
       saveState();
       showToast("ดาวน์โหลดไฟล์ Excel เรียบร้อยแล้ว", "success");
-    }
-
-    function exportBackupJson() {
-      const fname = `DGS_WMS_Backup_${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.json`;
-      recordActionAudit("SYSTEM", "EXPORT_BACKUP_JSON", fname, `ดาวน์โหลดไฟล์สำรองข้อมูล (.json) (${fname})`, { fileName: fname });
-      saveState();
-
-      const blob = new Blob([JSON.stringify(window.state, null, 2)], { type: "application/json;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = fname;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast("ดาวน์โหลดไฟล์สำรอง (.json) เรียบร้อยแล้ว", "success");
     }
 
     function handleRestoreJsonFile(event) {
@@ -2612,181 +2385,21 @@ showToast("เชื่อมต่อ Google Sheets ไม่สำเร็จ
       reader.onload = function (e) {
         try {
           const parsed = JSON.parse(String(e.target.result || "{}"));
-          const prevConfig = Object.assign({}, window.state.cloudConfig || {});
-          window.state = Object.assign({}, window.state, parsed);
-          window.state.company = Object.assign({}, DEFAULT_COMPANY, parsed.company || {});
-          window.state.cloudConfig = Object.assign({}, prevConfig, parsed.cloudConfig || {});
+          if (!parsed || typeof parsed !== "object") {
+            throw new Error("รูปแบบไฟล์ JSON ไม่ถูกต้อง");
+          }
+          window.state = Object.assign({}, window.state, parsed, {
+            company: Object.assign({}, DEFAULT_COMPANY, parsed.company || {})
+          });
           recordActionAudit("SYSTEM", "RESTORE_JSON_BACKUP", file.name, `กู้คืนข้อมูลจากไฟล์สำรอง ${file.name}`, { fileName: file.name });
           saveState();
-          showToast(`กู้คืนข้อมูลจาก ${file.name} เรียบร้อยแล้ว`, "success");
+          showToast(`กู้คืนข้อมูลจากไฟล์ ${file.name} สำเร็จ`, "success");
         } catch (err) {
-          showToast("ไฟล์ JSON ไม่ถูกต้อง", "error");
+          showToast(`กู้คืนไฟล์ไม่สำเร็จ: ${err.message}`, "error");
         }
       };
-      reader.readAsText(file);
+      reader.readAsText(file, "utf-8");
       event.target.value = "";
-    }
-
-    function exportAuditLogCsv() {
-      const logs = window.state.auditLogs || [];
-      const headers = ["timestamp", "operator", "category", "action", "refNo", "detail"];
-      const escapeCsv = v => {
-        const s = String(v ?? "");
-        return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-      };
-      const lines = [headers.join(",")];
-      logs.forEach(l => {
-        lines.push([l.timestamp, l.operator, l.category, l.action, l.refNo, l.detail].map(escapeCsv).join(","));
-      });
-      const fname = `Activity_Audit_Log_${new Date().toISOString().slice(0, 10)}.csv`;
-      const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = fname;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast("ดาวน์โหลดบันทึกการกระทำ (.csv) เรียบร้อยแล้ว", "success");
-    }
-
-    // =========================================================================
-    // 10. PART 4: AUDIT LOG RENDERING & CLOUD SYNC MODAL
-    // =========================================================================
-    function renderAuditLogTable() {
-      const tbody = document.getElementById("audit-log-table-body");
-      const lastBackupEl = document.getElementById("audit-last-backup-info");
-      if (!tbody) return;
-
-      if (lastBackupEl && window.state.lastBackupMeta && window.state.lastBackupMeta.backedUpAt) {
-        lastBackupEl.innerHTML = `แบคอัพล่าสุด: <strong class="ml-1 text-emerald-700">${escapeHtml(window.state.lastBackupMeta.backedUpAt)}</strong> (${escapeHtml(window.state.lastBackupMeta.dateStamp || "")})`;
-      }
-
-      const search = String((document.getElementById("audit-search-input") && document.getElementById("audit-search-input").value) || "").trim().toLowerCase();
-      const catFilter = (document.getElementById("audit-category-filter") && document.getElementById("audit-category-filter").value) || "";
-
-      const filtered = (window.state.auditLogs || []).filter(l => {
-        if (catFilter && String(l.category || "") !== catFilter) return false;
-        if (!search) return true;
-        return (
-          String(l.action || "").toLowerCase().includes(search) ||
-          String(l.refNo || "").toLowerCase().includes(search) ||
-          String(l.detail || "").toLowerCase().includes(search) ||
-          String(l.operator || "").toLowerCase().includes(search)
-        );
-      });
-
-      if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">ยังไม่มีบันทึกการกระทำในระบบ</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = filtered.slice(0, 200).map(l => {
-        const dt = String(l.timestamp || "").replace("T", " ").slice(0, 19);
-        return `
-          <tr class="hover:bg-slate-50/80 transition">
-            <td class="py-2.5 px-3 font-mono text-xs text-slate-600 whitespace-nowrap">${escapeHtml(dt)}</td>
-            <td class="py-2.5 px-3 text-xs font-semibold text-slate-700">${escapeHtml(l.operator || "-")}</td>
-            <td class="py-2.5 px-3">
-              <span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-bold">${escapeHtml(l.category || "SYSTEM")}</span>
-              <div class="text-xs font-semibold text-slate-800 mt-0.5">${escapeHtml(l.action || "")}</div>
-            </td>
-            <td class="py-2.5 px-3 font-mono text-xs text-slate-700">${escapeHtml(l.refNo || "-")}</td>
-            <td class="py-2.5 px-3 text-xs text-slate-700">${escapeHtml(l.detail || "")}</td>
-          </tr>
-        `;
-      }).join("");
-    }
-
-    function toggleAutoSyncOnAction(checked) {
-      window.state.cloudConfig = Object.assign({}, window.state.cloudConfig || {}, {
-        autoSyncOnAction: Boolean(checked)
-      });
-      saveState();
-      showToast(checked ? "เปิดซิงก์ทุกการกระทำขึ้น Sheets & Drive อัตโนมัติ" : "ปิดการซิงก์อัตโนมัติรายเหตุการณ์", "info");
-    }
-
-    function openCloudSyncModal() {
-      const cfg = window.state.cloudConfig || {};
-      document.getElementById("cloud-endpoint-input").value = cfg.endpoint || "";
-      document.getElementById("cloud-operator-input").value = cfg.operator || "คลัง-เครื่องหลัก";
-      document.getElementById("modal-auto-sync-checkbox").checked = Boolean(cfg.autoSyncOnAction);
-      document.getElementById("cloud-test-status").textContent = cfg.endpoint
-        ? `ตั้งค่า Endpoint แล้ว: ${cfg.endpoint}`
-        : "สถานะ: ยังไม่ได้กรอก Web App URL (/exec)";
-      const modal = document.getElementById("modal-cloud-sync");
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
-    }
-
-    function closeCloudSyncModal() {
-      const modal = document.getElementById("modal-cloud-sync");
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
-    }
-
-    function saveCloudSyncSettings() {
-      const endpoint = String(document.getElementById("cloud-endpoint-input").value || "").trim();
-      const operator = String(document.getElementById("cloud-operator-input").value || "").trim() || "คลัง-เครื่องหลัก";
-      const autoSyncOnAction = Boolean(document.getElementById("modal-auto-sync-checkbox").checked);
-
-      window.state.cloudConfig = {
-        endpoint,
-        operator,
-        autoSyncOnAction
-      };
-      recordActionAudit("CLOUD_BACKUP", "SAVE_CLOUD_CONFIG", "CONFIG", `บันทึกการตั้งค่าเชื่อมต่อ Google Sheets (${endpoint || "ยังไม่ระบุ URL"})`, { operator, autoSyncOnAction });
-      saveState();
-      closeCloudSyncModal();
-      showToast("บันทึกการตั้งค่าซิงก์ Google Sheets เรียบร้อยแล้ว", "success");
-    }
-
-    async function testCloudConnection() {
-      const endpoint = String(document.getElementById("cloud-endpoint-input").value || "").trim();
-      const statusEl = document.getElementById("cloud-test-status");
-      if (!endpoint) {
-        statusEl.textContent = "กรุณากรอก Web App URL (/exec) ก่อนทดสอบ";
-        return;
-      }
-      statusEl.textContent = "กำลังทดสอบการเชื่อมต่อกับ Google Apps Script...";
-      try {
-        const res = await fetch(`${endpoint}${endpoint.includes("?") ? "&" : "?"}action=ping`);
-        const json = await res.json();
-        if (json && json.ok) {
-          statusEl.textContent = `เชื่อมต่อสำเร็จ: ${json.message} (${json.timestamp || ""})`;
-        } else {
-          statusEl.textContent = `การตอบสนองไม่สำเร็จ: ${(json && json.error) || "Unknown error"}`;
-        }
-      } catch (err) {
-        statusEl.textContent = `เชื่อมต่อไม่สำเร็จ: ${err.message} (ตรวจสอบสิทธิ์ Web App เป็น Anyone)`;
-      }
-    }
-
-    async function syncPullFromCloud() {
-      const endpoint = String(document.getElementById("cloud-endpoint-input").value || (window.state.cloudConfig && window.state.cloudConfig.endpoint) || "").trim();
-      if (!endpoint) {
-        showToast("กรุณากรอก Web App URL (/exec) ก่อนดึงข้อมูล", "warning");
-        return;
-      }
-      try {
-        showToast("กำลังดึงข้อมูลจาก Google Sheets...", "info");
-        const res = await fetch(`${endpoint}${endpoint.includes("?") ? "&" : "?"}action=getAll`);
-        const json = await res.json();
-        if (json && json.ok) {
-          if (Array.isArray(json.stock)) window.state.stock = json.stock;
-          if (Array.isArray(json.orders)) window.state.orders = json.orders;
-          if (Array.isArray(json.movementLogs)) window.state.movementLogs = json.movementLogs;
-          if (Array.isArray(json.auditLogs)) window.state.auditLogs = json.auditLogs;
-          if (Array.isArray(json.taxInvoices)) window.state.taxInvoices = json.taxInvoices;
-          recordActionAudit("CLOUD_BACKUP", "PULL_FROM_SHEETS", "GET_ALL", `ดึงข้อมูลจาก Google Sheets สำเร็จ (สต็อก ${window.state.stock.length}, ออเดอร์ ${window.state.orders.length})`, {});
-          saveState();
-          closeCloudSyncModal();
-          showToast("ดึงข้อมูลล่าสุดจาก Google Sheets เรียบร้อยแล้ว", "success");
-        } else {
-          showToast((json && json.error) || "ดึงข้อมูลไม่สำเร็จ", "error");
-        }
-      } catch (err) {
-        showToast("เชื่อมต่อ Google Sheets เพื่อดึงข้อมูลไม่สำเร็จ", "error");
-      }
     }
 
     function openResetConfirmModal() {
@@ -2803,8 +2416,7 @@ showToast("เชื่อมต่อ Google Sheets ไม่สำเร็จ
 
     function confirmResetAppState() {
       const prevConfig = Object.assign({}, window.state.cloudConfig || {});
-      const prevAudit = Array.isArray(window.state.auditLogs) ? window.state.auditLogs.slice() : [];
-      localStorage.removeItem(STORAGE_KEY);
+      const prevAudit = Array.isArray(window.state.auditLogs) ? window.state.auditLogs.slice(0) : [];
       window.state = {
         company: Object.assign({}, DEFAULT_COMPANY),
         stock: [],
@@ -2827,7 +2439,154 @@ showToast("เชื่อมต่อ Google Sheets ไม่สำเร็จ
       showToast("ล้างข้อมูลตัวอย่างออกและเตรียมเทมเพลตว่างเรียบร้อยแล้ว", "success");
     }
 
-    // Initialize on load
+    function openCloudSyncModal() {
+      const cfg = window.state.cloudConfig || {};
+      document.getElementById("cloud-endpoint-input").value = cfg.endpoint || "";
+      document.getElementById("cloud-operator-input").value = cfg.operator || "คลัง-เครื่องหลัก";
+      document.getElementById("modal-auto-sync-checkbox").checked = Boolean(cfg.autoSyncOnAction);
+      document.getElementById("cloud-test-status").textContent = cfg.endpoint
+        ? `กำหนด Endpoint แล้ว: ${cfg.endpoint}`
+        : "สถานะ: ยังไม่ได้ตั้งค่า Web App URL (/exec)";
+      const modal = document.getElementById("modal-cloud-sync");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeCloudSyncModal() {
+      const modal = document.getElementById("modal-cloud-sync");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function saveCloudSyncSettings() {
+      const endpoint = String(document.getElementById("cloud-endpoint-input").value || "").trim();
+      const operator = String(document.getElementById("cloud-operator-input").value || "").trim() || "คลัง-เครื่องหลัก";
+      const autoSyncOnAction = Boolean(document.getElementById("modal-auto-sync-checkbox").checked);
+
+      window.state.cloudConfig = {
+        endpoint,
+        operator,
+        autoSyncOnAction
+      };
+      recordActionAudit("CLOUD_BACKUP", "SAVE_CLOUD_CONFIG", operator, `บันทึกการตั้งค่าเชื่อมต่อ Google Sheets & Drive (${endpoint ? "ตั้งค่า URL แล้ว" : "ยังไม่ได้กรอก URL"})`, { endpoint, operator, autoSyncOnAction });
+      saveState();
+      closeCloudSyncModal();
+      showToast("บันทึกการตั้งค่าซิงก์เรียบร้อยแล้ว", "success");
+    }
+
+    async function testCloudConnection() {
+      const endpoint = String(document.getElementById("cloud-endpoint-input").value || "").trim();
+      const statusEl = document.getElementById("cloud-test-status");
+      if (!endpoint) {
+        statusEl.textContent = "กรุณากรอก Web App URL (/exec) ก่อนทดสอบ";
+        return;
+      }
+      statusEl.textContent = "กำลังทดสอบการเชื่อมต่อ...";
+      try {
+        const res = await fetch(`${endpoint}?action=ping`);
+        const json = await res.json();
+        if (json && json.ok) {
+          statusEl.textContent = `เชื่อมต่อสำเร็จ: ${json.message || "Ready"}`;
+          showToast("เชื่อมต่อ Google Apps Script สำเร็จ", "success");
+        } else {
+          statusEl.textContent = `การตอบสนองไม่สำเร็จ: ${(json && json.error) || "Unknown"}`;
+          showToast("ทดสอบการเชื่อมต่อไม่สำเร็จ", "error");
+        }
+      } catch (err) {
+        statusEl.textContent = `เชื่อมต่อไม่สำเร็จ: ${err.message}`;
+        showToast("ไม่สามารถเชื่อมต่อ Web App URL ได้", "error");
+      }
+    }
+
+    async function syncPullFromCloud() {
+      const endpoint = String(document.getElementById("cloud-endpoint-input").value || (window.state.cloudConfig && window.state.cloudConfig.endpoint) || "").trim();
+      if (!endpoint) {
+        showToast("กรุณากรอก Web App URL (/exec) ก่อนดึงข้อมูล", "warning");
+        return;
+      }
+      try {
+        showToast("กำลังดึงข้อมูลล่าสุดจาก Google Sheets...", "info");
+        const res = await fetch(`${endpoint}?action=getAll`);
+        const json = await res.json();
+        if (json && json.ok) {
+          if (Array.isArray(json.stock)) window.state.stock = json.stock;
+          if (Array.isArray(json.orders)) window.state.orders = json.orders;
+          if (Array.isArray(json.movementLogs)) window.state.movementLogs = json.movementLogs;
+          if (Array.isArray(json.auditLogs)) window.state.auditLogs = json.auditLogs;
+          if (Array.isArray(json.taxInvoices)) window.state.taxInvoices = json.taxInvoices;
+          recordActionAudit("CLOUD_BACKUP", "PULL_FROM_SHEETS", "GET-ALL", `ดึงข้อมูลจาก Google Sheets สำเร็จ (สต็อก ${window.state.stock.length} SKU, ออเดอร์ ${window.state.orders.length} รายการ)`, {});
+          saveState();
+          closeCloudSyncModal();
+          showToast("ดึงข้อมูลจาก Google Sheets สำเร็จแล้ว", "success");
+        } else {
+          showToast((json && json.error) || "ดึงข้อมูลจากชีตไม่สำเร็จ", "error");
+        }
+      } catch (err) {
+        showToast("เชื่อมต่อ Google Sheets ไม่สำเร็จ", "error");
+      }
+    }
+
+    async function syncPushToCloud(silent = false) {
+      const endpoint = (window.state.cloudConfig && window.state.cloudConfig.endpoint) || "";
+      if (!endpoint) {
+        if (!silent) {
+          showToast("ยังไม่ได้ตั้งค่า Web App URL (/exec) ของ Google Sheets", "warning");
+          openCloudSyncModal();
+        }
+        return;
+      }
+      try {
+        if (!silent) showToast("กำลังซิงก์ข้อมูลและบันทึกการกระทำขึ้น Google Sheets & Drive...", "info");
+        const payload = {
+          action: "syncAll",
+          operator: (window.state.cloudConfig && window.state.cloudConfig.operator) || "คลัง-เครื่องหลัก",
+          replaceStock: true,
+          autoBackup: true,
+          stock: window.state.stock || [],
+          orders: window.state.orders || [],
+          movementLogs: window.state.movementLogs || [],
+          auditLogs: window.state.auditLogs || [],
+          taxInvoices: window.state.taxInvoices || []
+        };
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        if (json && json.ok) {
+          if (json.backup) {
+            window.state.lastBackupMeta = json.backup;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(window.state));
+            renderAuditLogTable();
+          }
+          if (!silent) showToast("ซิงก์ข้อมูลและแบคอัพแยกโฟลเดอร์บน Google Drive สำเร็จ", "success");
+        } else if (!silent) {
+          showToast((json && json.error) || "ซิงก์ข้อมูลไม่สำเร็จ", "error");
+        }
+      } catch (err) {
+        if (!silent) showToast("เชื่อมต่อ Google Sheets ไม่สำเร็จ กรุณาตรวจสอบ Web App URL", "error");
+      }
+    }
+
+    async function syncBackupNowToCloud() {
+      const endpoint = (window.state.cloudConfig && window.state.cloudConfig.endpoint) || "";
+      if (!endpoint) {
+        showToast("กรุณาตั้งค่า Web App URL (/exec) ของ Google Sheets ก่อนแบคอัพขึ้น Drive", "warning");
+        openCloudSyncModal();
+        return;
+      }
+      recordActionAudit(
+        "CLOUD_BACKUP",
+        "MANUAL_DRIVE_BACKUP",
+        `BACKUP-${new Date().toISOString().slice(0, 10)}`,
+        "สั่งแบคอัพข้อมูลทั้งหมดและบันทึกการกระทำแยกโฟลเดอร์บน Google Drive",
+        {}
+      );
+      saveState();
+      await syncPushToCloud(false);
+    }
+
     window.addEventListener("DOMContentLoaded", () => {
       loadState();
       refreshAllUI();
