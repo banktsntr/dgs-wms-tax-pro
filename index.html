@@ -569,6 +569,9 @@
 
   <script>
     const STORAGE_KEY = "DGS_WMS_STATE_V3";
+    const WEBHOOK_PERSIST_KEY = "DGS_WMS_WEBHOOK_URL_PERSIST";
+    // หากต้องการฝัง Web App URL (/exec) ถาวรในโค้ด สามารถวางลิงก์ในเครื่องหมายคำพูดด้านล่างนี้ได้เลย
+    const DEFAULT_APPS_SCRIPT_WEBHOOK_URL = "";
     const LINKED_STOCK_SPREADSHEET_ID = "1xMIlBIm9HiEMH1gpE0TR9EHHpJcUf87a";
     let pendingStockImportItems = [];
     let pendingTaxDraft = null;
@@ -612,8 +615,63 @@
     function saveStateLocal() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(window.state));
+        if (window.state && window.state.sync && window.state.sync.webhookUrl) {
+          localStorage.setItem(WEBHOOK_PERSIST_KEY, String(window.state.sync.webhookUrl).trim());
+        }
       } catch (err) {
         // Ignore storage quota errors
+      }
+    }
+
+    function getConfiguredWebhookUrl() {
+      const fromState = String((window.state && window.state.sync && window.state.sync.webhookUrl) || "").trim();
+      if (fromState) return fromState;
+      try {
+        const fromPersist = String(localStorage.getItem(WEBHOOK_PERSIST_KEY) || "").trim();
+        if (fromPersist) return fromPersist;
+        // ค้นหาจาก state เวอร์ชันเก่าในเครื่องถ้ามี
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (!k || !k.startsWith("DGS_WMS_")) continue;
+          const raw = localStorage.getItem(k);
+          if (!raw) continue;
+          const parsed = JSON.parse(raw);
+          const legacyUrl = String((parsed && parsed.sync && (parsed.sync.webhookUrl || parsed.sync.endpointUrl)) || "").trim();
+          if (legacyUrl && legacyUrl.startsWith("http")) return legacyUrl;
+        }
+      } catch (e) {}
+      return String(DEFAULT_APPS_SCRIPT_WEBHOOK_URL || "").trim();
+    }
+
+    function loadStateLocal() {
+      const defaultState = {
+        orders: [],
+        stock: [],
+        taxInvoices: [],
+        auditLogs: [],
+        movementLogs: [],
+        sync: {
+          operator: "WMS Operator",
+          webhookUrl: "",
+          lastSyncedAt: ""
+        }
+      };
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          window.state = defaultState;
+        } else {
+          const parsed = JSON.parse(raw);
+          window.state = Object.assign({}, defaultState, parsed, {
+            sync: Object.assign({}, defaultState.sync, (parsed && parsed.sync) || {})
+          });
+        }
+      } catch (err) {
+        window.state = defaultState;
+      }
+      const resolvedUrl = getConfiguredWebhookUrl();
+      if (resolvedUrl) {
+        window.state.sync.webhookUrl = resolvedUrl;
       }
     }
 
@@ -1125,7 +1183,7 @@
     function closeAddSkuModal() { document.getElementById("add-sku-modal").classList.replace("flex", "hidden"); }
     function openSyncModal() {
       document.getElementById("sync-operator").value = (window.state.sync && window.state.sync.operator) || "WMS Operator";
-      document.getElementById("sync-webhook-url").value = (window.state.sync && window.state.sync.webhookUrl) || "";
+      document.getElementById("sync-webhook-url").value = getConfiguredWebhookUrl();
       document.getElementById("sync-modal").classList.replace("hidden", "flex");
     }
     function closeSyncModal() { document.getElementById("sync-modal").classList.replace("flex", "hidden"); }
@@ -1133,10 +1191,14 @@
     function saveSyncConfig() {
       window.state.sync = window.state.sync || {};
       window.state.sync.operator = document.getElementById("sync-operator").value.trim() || "WMS Operator";
-      window.state.sync.webhookUrl = document.getElementById("sync-webhook-url").value.trim();
+      const cleanUrl = document.getElementById("sync-webhook-url").value.trim();
+      window.state.sync.webhookUrl = cleanUrl;
+      try {
+        if (cleanUrl) localStorage.setItem(WEBHOOK_PERSIST_KEY, cleanUrl);
+      } catch (e) {}
       saveStateLocal();
       closeSyncModal();
-      showToast("บันทึกการตั้งค่าการซิงก์แล้ว", "success");
+      showToast("บันทึกการตั้งค่า Web App URL เรียบร้อย", "success");
       pullLinkedStockSheet({ forceTab: false, silent: false });
     }
 
@@ -1255,29 +1317,66 @@
     }
 
     async function syncSingleStockFileToCloud() {
-      const webhookUrl = String((window.state.sync && window.state.sync.webhookUrl) || "").trim();
+      const webhookUrl = getConfiguredWebhookUrl();
       if (!webhookUrl) {
-        showToast("บันทึกในแอปแล้ว (กรุณาตั้งค่า Web App URL ใน 'ซิงก์ Sheets & Drive' เพื่อเขียนกลับลงชีต)", "warning");
+        openSyncModal();
+        const box = document.getElementById("sync-status-box");
+        if (box) {
+          box.innerHTML = `<div class="space-y-1 text-amber-800">
+            <div class="font-extrabold">⚠️ ต้องใส่ Google Apps Script Web App URL (/exec) ก่อนเขียนกลับลงชีตสต็อก</div>
+            <div>Google Sheets ไม่อนุญาตให้หน้าเว็บเขียนข้อมูลทับไฟล์โดยตรงหากไม่ผ่าน Apps Script Web App URL ของคุณ — กรุณาวางลิงก์ <code>https://script.google.com/macros/s/.../exec</code> ด้านบน แล้วกด <strong>บันทึกการตั้งค่า</strong> จากนั้นกดปุ่ม <strong>อัปเดตเฉพาะจำนวนลงชีตสต็อก</strong> อีกครั้ง</div>
+          </div>`;
+        }
+        showToast("กรุณาวางลิงก์ Web App URL (/exec) ของ Apps Script แล้วกดบันทึกการตั้งค่า", "warning");
         return;
       }
+
+      const statusPill = document.getElementById("sync-status-pill");
+      if (statusPill) statusPill.textContent = "กำลังอัปเดตจำนวนลงชีตสต็อก...";
+
+      const compactStock = (window.state.stock || []).map(s => ({
+        code: s.code || s.sku || "",
+        sku: s.sku || s.code || "",
+        barcode: s.barcode || s.sku || "",
+        name: s.name || "",
+        qty: Math.max(0, parseInt(s.qty ?? s.online ?? s.ready ?? 0, 10) || 0)
+      }));
+
       try {
-        const res = await fetch(webhookUrl, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({
-            action: "uploadStockToSheet",
-            stockSpreadsheetId: LINKED_STOCK_SPREADSHEET_ID,
-            stock: window.state.stock || [],
-            auditLogs: window.state.auditLogs || []
-          })
-        });
-        const data = await res.json();
+        let data = null;
+        try {
+          const res = await fetch(webhookUrl, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            redirect: "follow",
+            body: JSON.stringify({
+              action: "updateStockQtyOnly",
+              stockSpreadsheetId: LINKED_STOCK_SPREADSHEET_ID,
+              stock: compactStock,
+              auditLogs: (window.state.auditLogs || []).slice(0, 50)
+            })
+          });
+          data = await res.json();
+        } catch (postErr) {
+          // ช่องทางสำรองผ่าน GET กรณีเบราว์เซอร์บล็อก POST redirect
+          const sep = webhookUrl.includes("?") ? "&" : "?";
+          const jsonStr = JSON.stringify(compactStock);
+          const b64 = btoa(unescape(encodeURIComponent(jsonStr)));
+          const getUrl = `${webhookUrl}${sep}action=updateStockQtyOnly&stockSpreadsheetId=${encodeURIComponent(LINKED_STOCK_SPREADSHEET_ID)}&itemsB64=${encodeURIComponent(b64)}&t=${Date.now()}`;
+          const getRes = await fetch(getUrl, { method: "GET", redirect: "follow" });
+          data = await getRes.json();
+        }
+
         if (data && data.ok) {
-          showToast("อัปเดตข้อมูลลงชีตสต็อกลิงก์สำเร็จ", "success");
+          const updatedCount = Number(data.updatedRows || 0) + Number(data.appendedRows || 0);
+          if (statusPill) statusPill.textContent = `อัปเดตชีตสต็อกแล้ว (${updatedCount} รายการ)`;
+          showToast(`อัปเดตจำนวนลงชีตสต็อก (${data.sheetName || LINKED_STOCK_SPREADSHEET_ID}) สำเร็จ ${updatedCount} รายการ`, "success");
         } else {
-          showToast(`อัปเดตชีตสต็อกไม่สำเร็จ: ${(data && data.error) || "Unknown"}`, "error");
+          if (statusPill) statusPill.textContent = "อัปเดตชีตสต็อกไม่สำเร็จ";
+          showToast(`อัปเดตชีตสต็อกไม่สำเร็จ: ${(data && data.error) || "Unknown error"}`, "error");
         }
       } catch (err) {
+        if (statusPill) statusPill.textContent = "เชื่อมต่อชีตสต็อกไม่สำเร็จ";
         showToast(`เชื่อมต่อชีตสต็อกไม่สำเร็จ: ${err.message}`, "error");
       }
     }
