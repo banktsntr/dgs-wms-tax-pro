@@ -56,7 +56,7 @@
           <div class="flex items-center gap-2 flex-wrap">
             <h1 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">DGS WMS & Tax Pro</h1>
             <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-              Production WMS v3.0 • Updated 11 Dec 2026
+              Production WMS v3.1 • Audit & Drive Backup
             </span>
           </div>
           <p class="text-xs text-slate-500">บริษัท ดิจิตอลเซิร์ฟ จำกัด • ระบบจัดการสต็อก ออเดอร์รายวัน และใบกำกับภาษี A4</p>
@@ -102,6 +102,10 @@
 
         <!-- กลุ่ม 3: คลาวด์ / ระบบ -->
         <div class="flex items-center gap-1.5 bg-slate-100 border border-slate-200 rounded-2xl px-2.5 py-1.5">
+          <button type="button" onclick="syncBackupNowToCloud()" class="px-2.5 py-1.5 rounded-xl bg-amber-600 text-white hover:bg-amber-700 text-xs font-semibold shadow-xs transition flex items-center gap-1">
+            <span>🗂️</span>
+            <span>แบคอัพ Drive</span>
+          </button>
           <button type="button" onclick="openCloudSyncModal()" class="px-2.5 py-1.5 rounded-xl bg-sky-600 text-white hover:bg-sky-700 text-xs font-semibold shadow-xs transition flex items-center gap-1">
             <span>☁️</span>
             <span>ซิงก์หลายเครื่อง</span>
@@ -124,6 +128,9 @@
         </button>
         <button id="tab-btn-tax" type="button" onclick="switchTab('tax')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition whitespace-nowrap bg-white text-slate-700 border border-slate-200 hover:bg-slate-100">
           พาร์ท 3: ออกใบกำกับภาษี A4
+        </button>
+        <button id="tab-btn-audit" type="button" onclick="switchTab('audit')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition whitespace-nowrap bg-white text-slate-700 border border-slate-200 hover:bg-slate-100">
+          พาร์ท 4: บันทึกทุกการกระทำ (Audit Log)
         </button>
       </nav>
     </div>
@@ -150,9 +157,9 @@
         <div id="kpi-low-stock" class="text-xs text-amber-600 font-medium mt-1">ใกล้หมด (≤ จุดสั่งซื้อ) 0 รายการ</div>
       </div>
       <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs">
-        <div class="text-xs font-semibold text-slate-500">ยอดขายรวมจากออเดอร์ (บาท)</div>
-        <div id="kpi-total-sales" class="text-2xl font-extrabold text-slate-900 mt-1">0.00</div>
-        <div class="text-xs text-slate-500 font-medium mt-1">พร้อมส่งออกใบกำกับภาษี A4</div>
+        <div class="text-xs font-semibold text-slate-500">การกระทำที่บันทึกแล้ว</div>
+        <div id="kpi-total-audits" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
+        <div id="kpi-auto-cloud-status" class="text-xs text-sky-600 font-medium mt-1">พร้อมส่งขึ้น Sheets & Drive</div>
       </div>
     </section>
 
@@ -321,7 +328,7 @@
                 <button type="button" onclick="document.getElementById('company-logo-input').click()" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">
                   แนบไฟล์โลโก้
                 </button>
-                <button type="button" onclick="clearCompanyLogo()" class="px-2 py-1 rounded-lg bg-white border border-slate-300 text-slate-600 text-xs hover:bg-slate-100">
+                <button type="button" onclick="clearCompanyLogo()" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-600 text-xs hover:bg-slate-100">
                   ล้างโลโก้
                 </button>
               </div>
@@ -387,7 +394,7 @@
           </div>
 
           <div class="flex flex-wrap items-center gap-2 pt-2">
-            <button type="button" onclick="window.print()" class="flex-1 px-4 py-2.5 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 text-xs sm:text-sm font-bold shadow-xs transition">
+            <button type="button" onclick="printTaxInvoiceAndLog()" class="flex-1 px-4 py-2.5 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 text-xs sm:text-sm font-bold shadow-xs transition">
               🖨️ พิมพ์ใบกำกับภาษี A4
             </button>
             <button type="button" onclick="saveCurrentTaxInvoice()" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 text-xs sm:text-sm font-bold shadow-xs transition">
@@ -509,6 +516,62 @@
         </div>
       </div>
     </section>
+
+    <!-- ===================================================================== -->
+    <!-- PART 4: ALL ACTIONS AUDIT TRAIL & DRIVE BACKUP                       -->
+    <!-- ===================================================================== -->
+    <section id="panel-audit" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-5">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pb-4 border-b border-slate-100">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">4.1 บันทึกทุกการกระทำในระบบ (Full Action Audit Log)</h2>
+            <p class="text-xs text-slate-500">เก็บทุกเหตุการณ์ที่เกิดขึ้นบนเว็บแอป ทั้งนำเข้าออเดอร์ คีย์ออเดอร์ ตัดสต็อก ปรับยอดสต็อก เพิ่ม SKU อัปเดตไฟล์สต็อก ใบกำกับภาษี และซิงก์/แบคอัพ พร้อมส่งขึ้น Google Sheets (`Activity_Audit_Log`) และแยกโฟลเดอร์บน Google Drive (`06_Activity_Audit_Log`)</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-sky-50 border border-sky-200 text-xs font-semibold text-sky-900 cursor-pointer">
+              <input id="auto-sync-on-action-checkbox" type="checkbox" onchange="toggleAutoSyncOnAction(this.checked)" class="rounded border-sky-300 text-sky-600 focus:ring-sky-500" />
+              <span>ซิงก์ขึ้น Sheets & Drive อัตโนมัติเมื่อมีการกระทำ</span>
+            </label>
+            <button type="button" onclick="exportAuditLogCsv()" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 text-xs sm:text-sm font-semibold shadow-xs transition">
+              📥 ดาวน์โหลดบันทึกการกระทำ (.csv)
+            </button>
+            <button type="button" onclick="syncBackupNowToCloud()" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 text-xs sm:text-sm font-semibold shadow-xs transition">
+              ☁️ ส่งขึ้น Sheets & แยกโฟลเดอร์ Drive ทันที
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 my-4">
+          <input id="audit-search-input" type="text" oninput="renderAuditLogTable()" placeholder="ค้นหาประเภทการกระทำ, เลขอ้างอิง, รายละเอียด, ผู้ใช้งาน..." class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <select id="audit-category-filter" onchange="renderAuditLogTable()" class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="">ทุกหมวดหมู่การกระทำ</option>
+            <option value="ORDER">ออเดอร์ & นำเข้าไฟล์ Order</option>
+            <option value="STOCK">สต็อกสินค้า & อัปเดตไฟล์สต็อก</option>
+            <option value="TAX">ใบกำกับภาษี A4 & ข้อมูลบริษัท</option>
+            <option value="CLOUD_BACKUP">ซิงก์ Google Sheets & แบคอัพ Drive</option>
+            <option value="SYSTEM">ระบบ / กู้คืน / รีเซ็ต</option>
+          </select>
+          <div id="audit-last-backup-info" class="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 flex items-center">
+            ยังไม่มีการส่งออกแบคอัพไปยัง Google Drive ในรอบนี้
+          </div>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold">
+                <th class="py-3 px-3">วัน-เวลา</th>
+                <th class="py-3 px-3">ผู้ใช้งาน / เครื่อง</th>
+                <th class="py-3 px-3">หมวด / การกระทำ</th>
+                <th class="py-3 px-3">เลขอ้างอิง</th>
+                <th class="py-3 px-3">รายละเอียดการเปลี่ยนแปลง</th>
+              </tr>
+            </thead>
+            <tbody id="audit-log-table-body" class="divide-y divide-slate-100 bg-white"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
   </main>
 
   <!-- ======================================================================= -->
@@ -583,9 +646,12 @@
             <label class="block text-xs font-semibold text-slate-700 mb-1">ร้านค้า / ช่องทาง</label>
             <input id="mo-shop-code" type="text" list="shop-list-datalist" value="LINE OA / Direct" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm" />
             <datalist id="shop-list-datalist">
-              <option value="Shopee - DigitalServe"></option>
-              <option value="Lazada - DigitalServe"></option>
-              <option value="TikTok Shop - DigitalServe"></option>
+              <option value="Shopee - Astonish Thailand Official"></option>
+              <option value="Shopee - DeHUB Official Store"></option>
+              <option value="Shopee - DigitalServe Official"></option>
+              <option value="Lazada - Astonish Thailand Flagship"></option>
+              <option value="Lazada - DeHUB Official Store"></option>
+              <option value="Lazada - DigitalServe Flagship"></option>
               <option value="LINE OA / Direct"></option>
             </datalist>
           </div>
@@ -749,6 +815,10 @@
           <label class="block font-semibold text-slate-700 mb-1">Google Apps Script Web App URL (/exec)</label>
           <input id="cloud-endpoint-input" type="text" placeholder="https://script.google.com/macros/s/...../exec" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
         </div>
+        <label class="flex items-center gap-2 font-semibold text-slate-700 cursor-pointer pt-1">
+          <input id="modal-auto-sync-checkbox" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+          <span>ส่งทุกการกระทำขึ้น Google Sheets & แยกโฟลเดอร์ Google Drive อัตโนมัติ</span>
+        </label>
         <div class="flex flex-wrap gap-2 pt-2">
           <button type="button" onclick="saveCloudConfig()" class="px-3.5 py-2 rounded-xl bg-slate-800 text-white font-semibold hover:bg-slate-900">บันทึกการตั้งค่า</button>
           <button type="button" onclick="syncPullFromCloud()" class="px-3.5 py-2 rounded-xl bg-sky-600 text-white font-semibold hover:bg-sky-700">⬇️ ดึงข้อมูลล่าสุด</button>
@@ -780,7 +850,7 @@
     // =========================================================================
     // 1. DEFAULT COMPANY & SEED DATA (บริษัท ดิจิตอลเซิร์ฟ จำกัด)
     // =========================================================================
-    const STORAGE_KEY = "DGS_WMS_TAX_PRO_STATE_V3";
+    const STORAGE_KEY = "DGS_WMS_TAX_PRO_STATE_V3_1";
 
     const DEFAULT_COMPANY = {
       name: "บริษัท ดิจิตอลเซิร์ฟ จำกัด",
@@ -956,19 +1026,23 @@
       stock: [],
       orders: [],
       movementLogs: [],
+      auditLogs: [],
       taxInvoices: [],
+      lastBackupMeta: null,
       cloudConfig: {
         endpoint: "",
-        operator: "คลัง-เครื่องหลัก"
+        operator: "คลัง-เครื่องหลัก",
+        autoSyncOnAction: false
       }
     };
 
     let pendingImportOrderShop = "";
     let pendingOverwriteStockRows = null;
     let manualOrderDraftItems = [];
+    let autoSyncDebounceTimer = null;
 
     // =========================================================================
-    // 2. STATE PERSISTENCE & TOAST NOTIFICATIONS
+    // 2. STATE PERSISTENCE, ACTION AUDIT LOGGER & TOAST NOTIFICATIONS
     // =========================================================================
     function showToast(message, type = "info") {
       const container = document.getElementById("toast-container");
@@ -988,6 +1062,47 @@
       }, 3600);
     }
 
+    function recordActionAudit(category, actionName, refNo, detail, metaObj) {
+      const now = new Date();
+      const operator = (window.state.cloudConfig && window.state.cloudConfig.operator) || "คลัง-เครื่องหลัก";
+      const entry = {
+        id: `AUD-${now.getTime()}-${Math.random().toString(36).slice(2, 6)}`,
+        timestamp: now.toISOString(),
+        dateOnly: now.toISOString().slice(0, 10),
+        operator,
+        category: category || "SYSTEM",
+        action: actionName || "ACTION",
+        refNo: refNo || "-",
+        detail: detail || "",
+        metaJson: JSON.stringify(metaObj || {})
+      };
+      if (!Array.isArray(window.state.auditLogs)) {
+        window.state.auditLogs = [];
+      }
+      window.state.auditLogs.unshift(entry);
+      if (window.state.auditLogs.length > 2000) {
+        window.state.auditLogs.length = 2000;
+      }
+
+      if (
+        category !== "CLOUD_BACKUP" &&
+        window.state.cloudConfig &&
+        window.state.cloudConfig.autoSyncOnAction &&
+        window.state.cloudConfig.endpoint
+      ) {
+        scheduleAutoSyncToCloud();
+      }
+    }
+
+    function scheduleAutoSyncToCloud() {
+      if (autoSyncDebounceTimer) {
+        clearTimeout(autoSyncDebounceTimer);
+      }
+      autoSyncDebounceTimer = setTimeout(() => {
+        syncPushToCloud(true);
+      }, 1500);
+    }
+
     function saveState() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(window.state));
@@ -1004,21 +1119,34 @@
           const parsed = JSON.parse(raw);
           window.state = Object.assign({}, window.state, parsed);
           window.state.company = Object.assign({}, DEFAULT_COMPANY, parsed.company || {});
+          window.state.cloudConfig = Object.assign({
+            endpoint: "",
+            operator: "คลัง-เครื่องหลัก",
+            autoSyncOnAction: false
+          }, parsed.cloudConfig || {});
           if (!Array.isArray(window.state.stock) || window.state.stock.length === 0) {
             window.state.stock = JSON.parse(JSON.stringify(INITIAL_STOCK));
           }
           if (!Array.isArray(window.state.orders)) {
             window.state.orders = JSON.parse(JSON.stringify(INITIAL_ORDERS));
           }
+          if (!Array.isArray(window.state.auditLogs)) {
+            window.state.auditLogs = [];
+          }
         } else {
           window.state.company = Object.assign({}, DEFAULT_COMPANY);
           window.state.stock = JSON.parse(JSON.stringify(INITIAL_STOCK));
           window.state.orders = JSON.parse(JSON.stringify(INITIAL_ORDERS));
+          recordActionAudit("SYSTEM", "APP_INIT", "INIT", "เริ่มต้นระบบ DGS WMS & Tax Pro พร้อมชุดข้อมูลเริ่มต้น", {
+            stockCount: window.state.stock.length,
+            ordersCount: window.state.orders.length
+          });
         }
       } catch (e) {
         window.state.company = Object.assign({}, DEFAULT_COMPANY);
         window.state.stock = JSON.parse(JSON.stringify(INITIAL_STOCK));
         window.state.orders = JSON.parse(JSON.stringify(INITIAL_ORDERS));
+        window.state.auditLogs = [];
       }
     }
 
@@ -1026,7 +1154,7 @@
     // 3. TAB SWITCHING & KPI REFRESH
     // =========================================================================
     function switchTab(tabName) {
-      const tabs = ["orders", "stock", "tax"];
+      const tabs = ["orders", "stock", "tax", "audit"];
       tabs.forEach(t => {
         const panel = document.getElementById(`panel-${t}`);
         const btn = document.getElementById(`tab-btn-${t}`);
@@ -1041,6 +1169,8 @@
       });
       if (tabName === "tax") {
         renderTaxPreview();
+      } else if (tabName === "audit") {
+        renderAuditLogTable();
       }
     }
 
@@ -1051,12 +1181,9 @@
       const brands = Array.from(new Set(window.state.stock.map(s => String(s.brand || "").trim()).filter(Boolean)));
       const totalOnline = window.state.stock.reduce((sum, s) => sum + Number(s.online || 0), 0);
       const lowStockCount = window.state.stock.filter(s => Number(s.online || 0) <= Number(s.minStock ?? 15)).length;
-      const totalSales = window.state.orders.reduce((sum, o) => {
-        const isCancelled = String(o.orderStatus || "").toUpperCase().includes("CANCEL");
-        if (isCancelled) return sum;
-        const orderSum = (o.items || []).reduce((acc, it) => acc + Number(it.qty || 0) * Number(it.price || 0), 0);
-        return sum + orderSum;
-      }, 0);
+      const totalAudits = (window.state.auditLogs || []).length;
+      const hasEndpoint = Boolean(window.state.cloudConfig && window.state.cloudConfig.endpoint);
+      const autoSyncOn = Boolean(window.state.cloudConfig && window.state.cloudConfig.autoSyncOnAction);
 
       document.getElementById("kpi-total-orders").textContent = totalOrders.toLocaleString();
       document.getElementById("kpi-confirmed-orders").textContent = `ตัดสต็อกแล้ว ${confirmedOrders} รายการ`;
@@ -1064,7 +1191,15 @@
       document.getElementById("kpi-total-brands").textContent = `ครอบคลุม ${brands.length} แบรนด์`;
       document.getElementById("kpi-total-online").textContent = totalOnline.toLocaleString();
       document.getElementById("kpi-low-stock").textContent = `ใกล้หมด (≤ จุดสั่งซื้อ) ${lowStockCount} รายการ`;
-      document.getElementById("kpi-total-sales").textContent = totalSales.toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      document.getElementById("kpi-total-audits").textContent = totalAudits.toLocaleString();
+      document.getElementById("kpi-auto-cloud-status").textContent = !hasEndpoint
+        ? "ยังไม่ได้ตั้งค่า Web App URL"
+        : (autoSyncOn ? "เปิดซิงก์ทุกการกระทำอัตโนมัติ" : "พร้อมส่งขึ้น Sheets & Drive");
+
+      const autoCb = document.getElementById("auto-sync-on-action-checkbox");
+      if (autoCb) autoCb.checked = autoSyncOn;
+      const modalAutoCb = document.getElementById("modal-auto-sync-checkbox");
+      if (modalAutoCb) modalAutoCb.checked = autoSyncOn;
 
       updateBrandAndSkuDatalists(brands);
       updateOrderShopFilter();
@@ -1072,6 +1207,7 @@
       renderStockTable();
       syncTaxFormFromCompany();
       renderTaxPreview();
+      renderAuditLogTable();
     }
 
     function updateBrandAndSkuDatalists(brands) {
@@ -1258,16 +1394,18 @@
           const workbook = XLSX.read(data, { type: "array" });
           const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
           const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: "" });
-          importOrderRows(rows, chosenShop === "__FROM_FILE__" ? "" : chosenShop);
+          importOrderRows(rows, chosenShop === "__FROM_FILE__" ? "" : chosenShop, file.name);
         } catch (err) {
           console.error(err);
+          recordActionAudit("ORDER", "IMPORT_ORDER_ERROR", file.name, `อ่านไฟล์ออเดอร์ไม่สำเร็จ: ${err.message}`);
+          saveState();
           showToast("ไม่สามารถอ่านไฟล์ Order ได้ กรุณาตรวจสอบรูปแบบไฟล์", "error");
         }
       };
       reader.readAsArrayBuffer(file);
     }
 
-    function importOrderRows(rows, forcedShopCode) {
+    function importOrderRows(rows, forcedShopCode, fileName = "OrderFile") {
       if (!Array.isArray(rows) || rows.length === 0) {
         showToast("ไม่พบข้อมูลรายการออเดอร์ในไฟล์", "warning");
         return;
@@ -1340,8 +1478,17 @@
         }
       });
 
+      const shopLabel = forcedShopCode || "จากไฟล์";
+      recordActionAudit(
+        "ORDER",
+        "IMPORT_ORDERS_XLSX",
+        fileName,
+        `นำเข้าออเดอร์ ${importedList.length} รายการ (${rows.length} แถว) ภายใต้ร้านค้า "${shopLabel}"`,
+        { fileName, shop: shopLabel, orderCount: importedList.length, rowCount: rows.length, orderNos: importedList.map(x => x.orderNo) }
+      );
+
       saveState();
-      showToast(`นำเข้าออเดอร์สำเร็จ ${importedList.length} ออเดอร์ (ร้านค้า: ${forcedShopCode || "จากไฟล์"})`, "success");
+      showToast(`นำเข้าออเดอร์สำเร็จ ${importedList.length} ออเดอร์ (ร้านค้า: ${shopLabel})`, "success");
     }
 
     // =========================================================================
@@ -1493,6 +1640,7 @@
       }
 
       const confirmStockNow = document.getElementById("mo-confirm-stock-now").checked;
+      const totalAmt = manualOrderDraftItems.reduce((sum, it) => sum + Number(it.qty || 0) * Number(it.price || 0), 0);
       const newOrder = {
         orderNo,
         orderDate: document.getElementById("mo-order-date").value || new Date().toISOString().slice(0, 10),
@@ -1513,8 +1661,15 @@
       };
 
       window.state.orders.unshift(newOrder);
+      recordActionAudit(
+        "ORDER",
+        "CREATE_MANUAL_ORDER",
+        orderNo,
+        `คีย์ออเดอร์ใหม่ ร้านค้า "${newOrder.shopCode}" ลูกค้า "${newOrder.recipientName}" ยอดรวม ฿${totalAmt.toFixed(2)} (${newOrder.items.length} รายการ${confirmStockNow ? ", ตัดสต็อกทันที" : ""})`,
+        { order: newOrder, totalAmt, confirmStockNow }
+      );
       if (confirmStockNow) {
-        deductStockForOrder(newOrder);
+        deductStockForOrder(newOrder, true);
       }
       closeManualOrderModal();
       saveState();
@@ -1524,8 +1679,9 @@
     // =========================================================================
     // 6. ORDERS RENDERING & STOCK DEDUCTION & SEND TO TAX INVOICE
     // =========================================================================
-    function deductStockForOrder(order) {
+    function deductStockForOrder(order, skipAudit = false) {
       if (!order || order.stockConfirmed) return;
+      const deductedSummary = [];
       (order.items || []).forEach(it => {
         const target = window.state.stock.find(s =>
           String(s.code) === String(it.code) || String(s.sku) === String(it.sku)
@@ -1535,6 +1691,7 @@
           const after = Math.max(0, before - Number(it.qty || 0));
           target.online = after;
           target.ready = after;
+          deductedSummary.push(`${target.sku || target.code}: ${before} -> ${after} (-${it.qty})`);
           window.state.movementLogs.unshift({
             id: `LOG-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
             timestamp: new Date().toISOString(),
@@ -1554,6 +1711,15 @@
       });
       order.stockConfirmed = true;
       order.orderStatus = "CONFIRMED";
+      if (!skipAudit) {
+        recordActionAudit(
+          "STOCK",
+          "DEDUCT_ORDER_STOCK",
+          order.orderNo,
+          `ตัดสต็อกจากออเดอร์ ${order.orderNo} (${order.shopCode}) -> ${deductedSummary.join(", ") || "ไม่พบ SKU ในคลัง"}`,
+          { orderNo: order.orderNo, deductedSummary }
+        );
+      }
     }
 
     function confirmSingleOrderStock(orderNo) {
@@ -1566,13 +1732,24 @@
 
     function confirmAllPendingOrders() {
       let count = 0;
+      const confirmedNos = [];
       window.state.orders.forEach(o => {
         const isCancelled = String(o.orderStatus || "").toUpperCase().includes("CANCEL");
         if (!o.stockConfirmed && !isCancelled) {
-          deductStockForOrder(o);
+          deductStockForOrder(o, true);
           count++;
+          confirmedNos.push(o.orderNo);
         }
       });
+      if (count > 0) {
+        recordActionAudit(
+          "STOCK",
+          "DEDUCT_ALL_PENDING_ORDERS",
+          `BATCH-${count}`,
+          `ตัดสต็อกออเดอร์ที่รอตัดทั้งหมด ${count} รายการ (${confirmedNos.join(", ")})`,
+          { count, confirmedNos }
+        );
+      }
       saveState();
       showToast(count > 0 ? `ตัดสต็อกสำเร็จ ${count} ออเดอร์` : "ไม่มีออเดอร์ที่รอตัดสต็อก", count > 0 ? "success" : "info");
     }
@@ -1594,8 +1771,17 @@
         price: Number(it.price || 0)
       }));
 
+      recordActionAudit(
+        "TAX",
+        "LOAD_ORDER_TO_TAX",
+        ord.orderNo,
+        `นำข้อมูลออเดอร์ ${ord.orderNo} (ผู้ซื้อ: ${ord.recipientName || "ลูกค้าทั่วไป"}) เข้าหน้าออกใบกำกับภาษี A4`,
+        { orderNo: ord.orderNo, buyerName: ord.recipientName }
+      );
+
       switchTab("tax");
       renderTaxPreview();
+      saveState();
       showToast(`ดึงข้อมูลออเดอร์ ${orderNo} เข้าใบกำกับภาษี A4 แล้ว`, "success");
     }
 
@@ -1772,6 +1958,13 @@
         afterOnline: after,
         note: "ปรับยอดด่วน"
       });
+      recordActionAudit(
+        "STOCK",
+        "ADJUST_SKU_QTY",
+        item.sku || item.code,
+        `ปรับยอดด่วน ${item.name} (${delta > 0 ? "+" + delta : delta}): ${before} -> ${after}`,
+        { code: item.code, sku: item.sku, delta, before, after }
+      );
       saveState();
     }
 
@@ -1787,7 +1980,9 @@
       }
 
       let item = window.state.stock.find(s => String(s.code) === code || String(s.sku) === code);
+      let createdNew = false;
       if (!item) {
+        createdNew = true;
         item = {
           code,
           sku: code,
@@ -1823,6 +2018,14 @@
         afterOnline: after,
         note: note || "คีย์ด่วนปรับสต็อก"
       });
+
+      recordActionAudit(
+        "STOCK",
+        "QUICK_STOCK_ADJUST",
+        item.sku || item.code,
+        `${createdNew ? "สร้าง SKU ใหม่และ" : ""}ปรับยอดด่วน ${item.name} (${qty > 0 ? "+" + qty : qty}): ${before} -> ${after} (${note || "ไม่มีหมายเหตุ"})`,
+        { code: item.code, sku: item.sku, brand: item.brand, qty, before, after, note, createdNew }
+      );
 
       document.getElementById("quick-stock-code").value = "";
       document.getElementById("quick-stock-note").value = "";
@@ -1860,6 +2063,7 @@
       }
 
       const existing = window.state.stock.find(s => String(s.code) === code);
+      const isUpdate = Boolean(existing);
       if (existing) {
         existing.brand = brand;
         existing.name = name;
@@ -1878,6 +2082,14 @@
           online: qty
         });
       }
+
+      recordActionAudit(
+        "STOCK",
+        isUpdate ? "UPDATE_SKU_ITEM" : "ADD_NEW_SKU",
+        code,
+        `${isUpdate ? "อัปเดตสินค้า" : "เพิ่มสินค้าใหม่"} "${name}" แบรนด์ "${brand}" ราคา ฿${price} จำนวน ${qty}`,
+        { code, brand, name, price, qty, isUpdate }
+      );
 
       closeAddSkuModal();
       saveState();
@@ -1913,6 +2125,13 @@
             if (idx >= 0) window.state.stock[idx] = item;
             else window.state.stock.push(item);
           });
+          recordActionAudit(
+            "STOCK",
+            "IMPORT_STOCK_XLSX",
+            file.name,
+            `นำเข้า/อัปเดตสต็อกจากไฟล์ "${file.name}" จำนวน ${parsed.length} รายการ`,
+            { fileName: file.name, importedCount: parsed.length }
+          );
           saveState();
           showToast(`นำเข้าและอัปเดตสต็อก ${parsed.length} รายการเรียบร้อยแล้ว`, "success");
         } catch (err) {
@@ -1959,6 +2178,7 @@
 
     function confirmApplyStockOverwrite() {
       if (!Array.isArray(pendingOverwriteStockRows)) return;
+      const prevCount = window.state.stock.length;
       window.state.stock = pendingOverwriteStockRows;
       window.state.movementLogs.unshift({
         id: `LOG-${Date.now()}`,
@@ -1971,10 +2191,17 @@
         itemName: `อัปเดตทับสต็อกทั้งหมด ${pendingOverwriteStockRows.length} รายการ`,
         brand: "ALL",
         deltaQty: pendingOverwriteStockRows.length,
-        beforeOnline: 0,
+        beforeOnline: prevCount,
         afterOnline: pendingOverwriteStockRows.length,
         note: "อัปเดตทับข้อมูลเก่าจากไฟล์"
       });
+      recordActionAudit(
+        "STOCK",
+        "OVERWRITE_STOCK_MASTER",
+        "FILE-OVERWRITE",
+        `อัปเดตทับข้อมูลสต็อกเก่าทั้งหมด (จากเดิม ${prevCount} SKU เป็น ${pendingOverwriteStockRows.length} SKU)`,
+        { prevCount, newCount: pendingOverwriteStockRows.length }
+      );
       closeStockOverwriteModal();
       saveState();
       showToast("อัปเดตทับข้อมูลสต็อกเก่าเรียบร้อยแล้ว", "success");
@@ -2019,6 +2246,7 @@
       const reader = new FileReader();
       reader.onload = function (e) {
         window.state.company.logoDataUrl = e.target.result;
+        recordActionAudit("TAX", "UPLOAD_COMPANY_LOGO", file.name, `อัปโหลดโลโก้บริษัท "${file.name}" สำหรับใบกำกับภาษี A4`, { fileName: file.name });
         saveState();
         showToast("อัปโหลดโลโก้บริษัทเรียบร้อยแล้ว", "success");
       };
@@ -2027,6 +2255,7 @@
 
     function clearCompanyLogo() {
       window.state.company.logoDataUrl = "";
+      recordActionAudit("TAX", "CLEAR_COMPANY_LOGO", "LOGO", "ล้างโลโก้บริษัทบนใบกำกับภาษี A4", {});
       saveState();
       showToast("ล้างโลโก้บริษัทแล้ว", "info");
     }
@@ -2128,22 +2357,152 @@
       return result;
     }
 
+    function printTaxInvoiceAndLog() {
+      const docNo = document.getElementById("tax-doc-no").value || "IV202612-0001";
+      const buyerName = document.getElementById("tax-buyer-name").value || "ลูกค้าทั่วไป";
+      const grandTotal = document.getElementById("a4-grandtotal").textContent;
+      recordActionAudit(
+        "TAX",
+        "PRINT_TAX_INVOICE_A4",
+        docNo,
+        `สั่งพิมพ์ใบกำกับภาษี A4 เลขที่ ${docNo} ผู้ซื้อ "${buyerName}" ยอดรวม ฿${grandTotal}`,
+        { docNo, buyerName, grandTotal }
+      );
+      saveState();
+      window.print();
+    }
+
     function saveCurrentTaxInvoice() {
       const docNo = document.getElementById("tax-doc-no").value || "IV202612-0001";
-      window.state.taxInvoices.unshift({
+      const buyerName = document.getElementById("tax-buyer-name").value || "ลูกค้าทั่วไป";
+      const orderRef = document.getElementById("tax-order-ref").value || "-";
+      const grandTotal = document.getElementById("a4-grandtotal").textContent;
+      const numericGrand = parseFloat(String(grandTotal).replace(/,/g, "")) || 0;
+
+      const invoiceRecord = {
         savedAt: new Date().toISOString(),
+        docType: "FULL",
         docNo,
         docDate: document.getElementById("tax-doc-date").value,
-        buyerName: document.getElementById("tax-buyer-name").value || "ลูกค้าทั่วไป",
-        orderRef: document.getElementById("tax-order-ref").value || "-",
-        grandTotal: document.getElementById("a4-grandtotal").textContent
-      });
+        vatMode: document.getElementById("tax-vat-mode").value,
+        buyerName,
+        buyerId: document.getElementById("tax-buyer-id").value || "",
+        orderRef,
+        grandTotal: numericGrand,
+        items: JSON.parse(JSON.stringify(window.currentTaxItems || []))
+      };
+
+      window.state.taxInvoices.unshift(invoiceRecord);
+      recordActionAudit(
+        "TAX",
+        "SAVE_TAX_INVOICE",
+        docNo,
+        `บันทึกใบกำกับภาษีเลขที่ ${docNo} อ้างอิง ${orderRef} ผู้ซื้อ "${buyerName}" ยอดรวม ฿${grandTotal}`,
+        invoiceRecord
+      );
       saveState();
       showToast(`บันทึกใบกำกับภาษีเลขที่ ${docNo} ลงประวัติแล้ว`, "success");
     }
 
     // =========================================================================
-    // 9. EXPORT / BACKUP / CLOUD SYNC / RESET
+    // 9. PART 4: AUDIT LOG TABLE & CSV EXPORT
+    // =========================================================================
+    function renderAuditLogTable() {
+      const tbody = document.getElementById("audit-log-table-body");
+      const metaInfo = document.getElementById("audit-last-backup-info");
+      if (!tbody) return;
+
+      const search = String((document.getElementById("audit-search-input") && document.getElementById("audit-search-input").value) || "").trim().toLowerCase();
+      const catFilter = (document.getElementById("audit-category-filter") && document.getElementById("audit-category-filter").value) || "";
+
+      if (metaInfo) {
+        const lastB = window.state.lastBackupMeta;
+        if (lastB && lastB.backedUpAt) {
+          const folderLink = lastB.dateFolderUrl
+            ? ` • <a href="${escapeHtml(lastB.dateFolderUrl)}" target="_blank" class="underline text-indigo-600 font-semibold">เปิดโฟลเดอร์ Drive</a>`
+            : "";
+          metaInfo.innerHTML = `แบคอัพล่าสุด: <strong class="ml-1">${escapeHtml(lastB.backedUpAt.replace("T", " ").slice(0, 19))}</strong>${folderLink}`;
+        } else {
+          metaInfo.textContent = "ยังไม่มีการส่งออกแบคอัพไปยัง Google Drive ในรอบนี้";
+        }
+      }
+
+      const logs = window.state.auditLogs || [];
+      const filtered = logs.filter(l => {
+        if (catFilter && String(l.category || "") !== catFilter) return false;
+        if (!search) return true;
+        return (
+          String(l.timestamp || "").toLowerCase().includes(search) ||
+          String(l.operator || "").toLowerCase().includes(search) ||
+          String(l.category || "").toLowerCase().includes(search) ||
+          String(l.action || "").toLowerCase().includes(search) ||
+          String(l.refNo || "").toLowerCase().includes(search) ||
+          String(l.detail || "").toLowerCase().includes(search)
+        );
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">ยังไม่มีบันทึกการกระทำที่ตรงกับเงื่อนไข</td></tr>`;
+        return;
+      }
+
+      const catBadge = {
+        ORDER: "bg-indigo-50 text-indigo-700 border-indigo-200",
+        STOCK: "bg-emerald-50 text-emerald-700 border-emerald-200",
+        TAX: "bg-amber-50 text-amber-700 border-amber-200",
+        CLOUD_BACKUP: "bg-sky-50 text-sky-700 border-sky-200",
+        SYSTEM: "bg-slate-100 text-slate-700 border-slate-300"
+      };
+
+      tbody.innerHTML = filtered.slice(0, 200).map(l => {
+        const timeStr = String(l.timestamp || "").replace("T", " ").slice(0, 19);
+        const badgeClass = catBadge[l.category] || "bg-slate-100 text-slate-700 border-slate-200";
+        return `
+          <tr class="hover:bg-slate-50/80 transition align-top">
+            <td class="py-2.5 px-3 font-mono text-xs text-slate-600 whitespace-nowrap">${escapeHtml(timeStr)}</td>
+            <td class="py-2.5 px-3 text-xs font-semibold text-slate-700 whitespace-nowrap">${escapeHtml(l.operator || "-")}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap">
+              <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold border ${badgeClass}">${escapeHtml(l.category)}</span>
+              <div class="text-[11px] font-mono text-slate-500 mt-0.5">${escapeHtml(l.action)}</div>
+            </td>
+            <td class="py-2.5 px-3 font-mono text-xs font-bold text-slate-800">${escapeHtml(l.refNo || "-")}</td>
+            <td class="py-2.5 px-3 text-xs text-slate-700">${escapeHtml(l.detail || "")}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function exportAuditLogCsv() {
+      const headers = ["id", "timestamp", "dateOnly", "operator", "category", "action", "refNo", "detail", "metaJson"];
+      const rows = (window.state.auditLogs || []).map(l => headers.map(h => {
+        const val = String(l[h] ?? "").replace(/"/g, '""');
+        return `"${val}"`;
+      }).join(","));
+      const csv = "\uFEFF" + headers.join(",") + "\r\n" + rows.join("\r\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Activity_Audit_Log_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("ดาวน์โหลดบันทึกทุกการกระทำ (.csv) เรียบร้อยแล้ว", "success");
+    }
+
+    function toggleAutoSyncOnAction(checked) {
+      if (!window.state.cloudConfig) {
+        window.state.cloudConfig = { endpoint: "", operator: "คลัง-เครื่องหลัก", autoSyncOnAction: false };
+      }
+      window.state.cloudConfig.autoSyncOnAction = Boolean(checked);
+      if (checked && !window.state.cloudConfig.endpoint) {
+        showToast("เปิดโหมดซิงก์อัตโนมัติแล้ว กรุณาตั้งค่า Web App URL (/exec) ในปุ่ม 'ซิงก์หลายเครื่อง'", "warning");
+      }
+      recordActionAudit("CLOUD_BACKUP", "TOGGLE_AUTO_SYNC", "AUTO-SYNC", `${checked ? "เปิด" : "ปิด"}การซิงก์ทุกการกระทำขึ้น Google Sheets & Drive อัตโนมัติ`, { autoSyncOnAction: checked });
+      saveState();
+    }
+
+    // =========================================================================
+    // 10. EXPORT / BACKUP / CLOUD SYNC / RESET
     // =========================================================================
     function exportStockOnlyExcel() {
       const rows = window.state.stock.map((s, idx) => ({
@@ -2159,7 +2518,10 @@
       const wb = XLSX.utils.book_new();
       const ws = XLSX.utils.json_to_sheet(rows);
       XLSX.utils.book_append_sheet(wb, ws, "stock_DGS26");
-      XLSX.writeFile(wb, `stock_DGS26_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      const fname = `stock_DGS26_${new Date().toISOString().slice(0, 10)}.xlsx`;
+      XLSX.writeFile(wb, fname);
+      recordActionAudit("STOCK", "EXPORT_STOCK_XLSX", fname, `ดาวน์โหลดไฟล์สต็อก (${window.state.stock.length} รายการ)`, { fileName: fname });
+      saveState();
       showToast("ดาวน์โหลดไฟล์สต็อก (.xlsx) เรียบร้อยแล้ว", "success");
     }
 
@@ -2184,10 +2546,22 @@
         "ตัดสต็อกแล้ว": o.stockConfirmed ? "YES" : "NO",
         "รายการสินค้า": (o.items || []).map(i => `${i.sku} x${i.qty}`).join(", ")
       }));
+      const auditRows = (window.state.auditLogs || []).map(l => ({
+        "วัน-เวลา": l.timestamp,
+        "ผู้ใช้งาน": l.operator,
+        "หมวด": l.category,
+        "การกระทำ": l.action,
+        "เลขอ้างอิง": l.refNo,
+        "รายละเอียด": l.detail
+      }));
 
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(stockRows), "stock_DGS26");
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(orderRows), "Daily_Orders");
-      XLSX.writeFile(wb, `DGS_WMS_Report_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(auditRows), "Activity_Audit_Log");
+      const fname = `DGS_WMS_Report_${new Date().toISOString().slice(0, 10)}.xlsx`;
+      XLSX.writeFile(wb, fname);
+      recordActionAudit("SYSTEM", "EXPORT_FULL_EXCEL", fname, "ดาวน์โหลดรายงาน Excel ชุดเต็ม (สต็อก + ออเดอร์ + บันทึกการกระทำ)", { fileName: fname });
+      saveState();
       showToast("ดาวน์โหลดรายงาน Excel ทั้งหมดเรียบร้อยแล้ว", "success");
     }
 
@@ -2195,10 +2569,13 @@
       const blob = new Blob([JSON.stringify(window.state, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
+      const fname = `DGS_WMS_Backup_${new Date().toISOString().slice(0, 10)}.json`;
       a.href = url;
-      a.download = `DGS_WMS_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = fname;
       a.click();
       URL.revokeObjectURL(url);
+      recordActionAudit("SYSTEM", "EXPORT_BACKUP_JSON", fname, "ดาวน์โหลดไฟล์สำรองข้อมูลชุดเต็ม (.json)", { fileName: fname });
+      saveState();
       showToast("ดาวน์โหลดไฟล์สำรอง (.json) เรียบร้อยแล้ว", "success");
     }
 
@@ -2211,6 +2588,7 @@
           const parsed = JSON.parse(e.target.result);
           if (parsed && typeof parsed === "object") {
             window.state = Object.assign({}, window.state, parsed);
+            recordActionAudit("SYSTEM", "RESTORE_BACKUP_JSON", file.name, `กู้คืนข้อมูลจากไฟล์สำรอง "${file.name}"`, { fileName: file.name });
             saveState();
             showToast("กู้คืนข้อมูลจากไฟล์สำรองเรียบร้อยแล้ว", "success");
           }
@@ -2224,6 +2602,7 @@
     function openCloudSyncModal() {
       document.getElementById("cloud-operator-input").value = (window.state.cloudConfig && window.state.cloudConfig.operator) || "คลัง-เครื่องหลัก";
       document.getElementById("cloud-endpoint-input").value = (window.state.cloudConfig && window.state.cloudConfig.endpoint) || "";
+      document.getElementById("modal-auto-sync-checkbox").checked = Boolean(window.state.cloudConfig && window.state.cloudConfig.autoSyncOnAction);
       const modal = document.getElementById("modal-cloud-sync");
       modal.classList.remove("hidden");
       modal.classList.add("flex");
@@ -2236,10 +2615,17 @@
     }
 
     function saveCloudConfig() {
+      const autoSync = Boolean(document.getElementById("modal-auto-sync-checkbox").checked);
       window.state.cloudConfig = {
-        operator: document.getElementById("cloud-operator-input").value.trim(),
-        endpoint: document.getElementById("cloud-endpoint-input").value.trim()
+        operator: document.getElementById("cloud-operator-input").value.trim() || "คลัง-เครื่องหลัก",
+        endpoint: document.getElementById("cloud-endpoint-input").value.trim(),
+        autoSyncOnAction: autoSync
       };
+      recordActionAudit("CLOUD_BACKUP", "SAVE_CLOUD_CONFIG", "CONFIG", `บันทึกการตั้งค่า Google Sheets / Drive (ผู้ใช้งาน: ${window.state.cloudConfig.operator}, ซิงก์อัตโนมัติ: ${autoSync ? "เปิด" : "ปิด"})`, {
+        operator: window.state.cloudConfig.operator,
+        hasEndpoint: Boolean(window.state.cloudConfig.endpoint),
+        autoSyncOnAction: autoSync
+      });
       saveState();
       showToast("บันทึกการตั้งค่า Cloud Sync เรียบร้อยแล้ว", "success");
     }
@@ -2258,6 +2644,17 @@
           if (Array.isArray(json.stock) && json.stock.length) window.state.stock = json.stock;
           if (Array.isArray(json.orders)) window.state.orders = json.orders;
           if (Array.isArray(json.movementLogs)) window.state.movementLogs = json.movementLogs;
+          if (Array.isArray(json.taxInvoices)) window.state.taxInvoices = json.taxInvoices;
+          if (Array.isArray(json.auditLogs) && json.auditLogs.length) {
+            const existingIds = new Set((window.state.auditLogs || []).map(x => x.id));
+            json.auditLogs.forEach(remoteLog => {
+              if (remoteLog && remoteLog.id && !existingIds.has(remoteLog.id)) {
+                window.state.auditLogs.push(remoteLog);
+              }
+            });
+            window.state.auditLogs.sort((a, b) => String(b.timestamp || "").localeCompare(String(a.timestamp || "")));
+          }
+          recordActionAudit("CLOUD_BACKUP", "PULL_FROM_SHEETS", "GET-ALL", `ดึงข้อมูลล่าสุดจาก Google Sheets (สต็อก ${window.state.stock.length}, ออเดอร์ ${window.state.orders.length})`, {});
           saveState();
           showToast("ดึงข้อมูลล่าสุดจาก Google Sheets สำเร็จ", "success");
         } else {
@@ -2268,14 +2665,18 @@
       }
     }
 
-    async function syncPushToCloud() {
+    async function syncPushToCloud(isSilentAuto = false) {
       const url = (window.state.cloudConfig && window.state.cloudConfig.endpoint) || "";
       if (!url) {
-        showToast("กรุณากรอก Web App URL (/exec) ก่อนซิงก์ข้อมูล", "warning");
+        if (!isSilentAuto) {
+          showToast("กรุณากรอก Web App URL (/exec) ก่อนซิงก์ข้อมูล", "warning");
+        }
         return;
       }
       try {
-        showToast("กำลังซิงก์ข้อมูลขึ้น Google Sheets & แบคอัพ Drive...", "info");
+        if (!isSilentAuto) {
+          showToast("กำลังซิงก์ทุกข้อมูลและบันทึกการกระทำขึ้น Google Sheets & แยกโฟลเดอร์ Drive...", "info");
+        }
         const res = await fetch(url, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -2283,20 +2684,81 @@
             action: "syncAll",
             replaceStock: true,
             autoBackup: true,
-            operator: window.state.cloudConfig.operator || "WMS System",
+            operator: (window.state.cloudConfig && window.state.cloudConfig.operator) || "WMS System",
             stock: window.state.stock,
             orders: window.state.orders,
-            movementLogs: window.state.movementLogs
+            movementLogs: window.state.movementLogs,
+            auditLogs: window.state.auditLogs,
+            taxInvoices: window.state.taxInvoices
           })
         });
         const json = await res.json();
         if (json.ok) {
-          showToast("ซิงก์ขึ้น Google Sheets และแบคอัพลง Google Drive สำเร็จ!", "success");
+          if (json.backup) {
+            window.state.lastBackupMeta = json.backup;
+          }
+          if (!isSilentAuto) {
+            recordActionAudit(
+              "CLOUD_BACKUP",
+              "SYNC_AND_BACKUP_DRIVE",
+              json.backup ? json.backup.dateStamp : "SYNC",
+              `ซิงก์ข้อมูลและบันทึกการกระทำ (${(window.state.auditLogs || []).length} รายการ) ขึ้น Google Sheets และแยกโฟลเดอร์บน Google Drive สำเร็จ`,
+              json.backup || {}
+            );
+          }
+          saveState();
+          if (!isSilentAuto) {
+            showToast("ซิงก์ขึ้น Google Sheets และแบคอัพแยกโฟลเดอร์บน Google Drive สำเร็จ!", "success");
+          }
         } else {
-          showToast(json.error || "ซิงก์ไม่สำเร็จ", "error");
+          if (!isSilentAuto) showToast(json.error || "ซิงก์ไม่สำเร็จ", "error");
         }
       } catch (err) {
-        showToast("ส่งข้อมูลไป Google Sheets ไม่สำเร็จ", "error");
+        if (!isSilentAuto) showToast("ส่งข้อมูลไป Google Sheets ไม่สำเร็จ", "error");
+      }
+    }
+
+    async function syncBackupNowToCloud() {
+      const url = (window.state.cloudConfig && window.state.cloudConfig.endpoint) || "";
+      if (!url) {
+        showToast("กรุณาตั้งค่า Google Apps Script Web App URL (/exec) ที่ปุ่ม 'ซิงก์หลายเครื่อง' ก่อนครับ", "warning");
+        openCloudSyncModal();
+        return;
+      }
+      try {
+        showToast("กำลังสร้างโฟลเดอร์และไฟล์แบคอัพทั้งหมดบน Google Drive...", "info");
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "backupNow",
+            operator: (window.state.cloudConfig && window.state.cloudConfig.operator) || "WMS System",
+            stock: window.state.stock,
+            orders: window.state.orders,
+            movementLogs: window.state.movementLogs,
+            auditLogs: window.state.auditLogs,
+            taxInvoices: window.state.taxInvoices
+          })
+        });
+        const json = await res.json();
+        if (json.ok) {
+          if (json.backup) {
+            window.state.lastBackupMeta = json.backup;
+          }
+          recordActionAudit(
+            "CLOUD_BACKUP",
+            "MANUAL_DRIVE_BACKUP",
+            json.backup ? json.backup.dateStamp : "BACKUP",
+            `สั่งแบคอัพแยกโฟลเดอร์บน Google Drive สำเร็จ (${json.backup ? json.backup.dateFolderUrl : ""})`,
+            json.backup || {}
+          );
+          saveState();
+          showToast("แบคอัพทุกข้อมูลและบันทึกการกระทำลงโฟลเดอร์ Google Drive สำเร็จ!", "success");
+        } else {
+          showToast(json.error || "แบคอัพไม่สำเร็จ", "error");
+        }
+      } catch (err) {
+        showToast("เชื่อมต่อ Google Apps Script ไม่สำเร็จ", "error");
       }
     }
 
@@ -2313,15 +2775,20 @@
     }
 
     function confirmResetAppState() {
+      const prevConfig = Object.assign({}, window.state.cloudConfig || {});
+      const prevAudit = Array.isArray(window.state.auditLogs) ? window.state.auditLogs.slice() : [];
       localStorage.removeItem(STORAGE_KEY);
       window.state = {
         company: Object.assign({}, DEFAULT_COMPANY),
         stock: JSON.parse(JSON.stringify(INITIAL_STOCK)),
         orders: JSON.parse(JSON.stringify(INITIAL_ORDERS)),
         movementLogs: [],
+        auditLogs: prevAudit,
         taxInvoices: [],
-        cloudConfig: { endpoint: "", operator: "คลัง-เครื่องหลัก" }
+        lastBackupMeta: null,
+        cloudConfig: prevConfig
       };
+      recordActionAudit("SYSTEM", "RESET_APP_STATE", "RESET", "รีเซ็ตข้อมูลสต็อกและออเดอร์กลับเป็นค่าเริ่มต้นของระบบ", {});
       document.getElementById("tax-seller-name").value = DEFAULT_COMPANY.name;
       document.getElementById("tax-seller-address").value = DEFAULT_COMPANY.address;
       document.getElementById("tax-seller-taxid").value = DEFAULT_COMPANY.taxId;
