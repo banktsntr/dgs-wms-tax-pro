@@ -136,9 +136,14 @@
               ● ออนไลน์เรียลไทม์ • ดูย้อนหลังสูงสุด 60 วัน
             </span>
           </div>
-          <button type="button" onclick="openManualOrderModal()" class="px-3 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold">
-            ✍️ + คีย์ออเดอร์ออนไลน์ด้วยตัวเอง
-          </button>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-sync-realtime-orders" type="button" onclick="pullSharedOrdersFromCloud(false)" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold">
+              🔄 ดึงออเดอร์ Lazada / Shopee ล่าสุด
+            </button>
+            <button type="button" onclick="openManualOrderModal()" class="px-3 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-bold">
+              ✍️ + คีย์ออเดอร์ออนไลน์ด้วยตัวเอง
+            </button>
+          </div>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-2">
@@ -820,11 +825,27 @@
         if (effDate < cutoffStr) return false;
         if (dateFrom && effDate < dateFrom) return false;
         if (dateTo && effDate > dateTo) return false;
-        if (shopFilter !== "ALL" && String(o.shopCode || "") !== shopFilter) return false;
+        if (shopFilter !== "ALL") {
+          const shopVal = String(o.shopCode || "").toLowerCase();
+          const filterVal = String(shopFilter || "").toLowerCase();
+          if (filterVal === "lazada" || filterVal === "shopee") {
+            if (!shopVal.includes(filterVal)) return false;
+          } else if (String(o.shopCode || "") !== shopFilter) {
+            return false;
+          }
+        }
         if (!q) return true;
         const itemText = (o.items || []).map(i => `${i.sku} ${i.name}`).join(" ");
-        return [o.orderNo, o.shopCode, o.recipientName, o.sourceFileName, effDate, itemText]
+        return [o.orderNo, o.shopCode, o.recipientName, o.courier, o.trackingNo, o.sourceFileName, effDate, itemText]
           .some(v => String(v || "").toLowerCase().includes(q));
+      }).sort((a, b) => {
+        const da = getOrderEffectiveDateStr(a);
+        const db = getOrderEffectiveDateStr(b);
+        if (da !== db) return db.localeCompare(da);
+        const ta = String(a.updatedAt || a.createdAt || "");
+        const tb = String(b.updatedAt || b.createdAt || "");
+        if (ta !== tb) return tb.localeCompare(ta);
+        return String(b.orderNo || "").localeCompare(String(a.orderNo || ""));
       });
     }
 
@@ -954,6 +975,12 @@
       const webhookUrl = normalizeAppsScriptUrl(getConfiguredWebhookUrl());
       if (!webhookUrl) return;
       isPollingSharedOrders = true;
+      const syncBtn = document.getElementById("btn-sync-realtime-orders");
+      const statusPill = document.getElementById("sync-status-pill");
+      if (!silent && syncBtn) {
+        syncBtn.disabled = true;
+        syncBtn.textContent = "⏳ กำลังดึงออเดอร์...";
+      }
       try {
         const sep = webhookUrl.includes("?") ? "&" : "?";
         const url = `${webhookUrl}${sep}action=getSharedOrders&t=${Date.now()}`;
@@ -967,14 +994,23 @@
             renderOrdersTable();
             updateDashboardKpis();
           }
+          if (statusPill) {
+            statusPill.textContent = `เรียลไทม์ • ${new Date().toLocaleTimeString("th-TH")}`;
+          }
           if (!silent) {
-            showToast(`ซิงก์ข้อมูลออเดอร์ออนไลน์เรียลไทม์แล้ว (${data.orders.length} รายการ)`, "success");
+            showToast(`ซิงก์ข้อมูลออเดอร์ Lazada & Shopee เรียลไทม์แล้ว (${data.orders.length} รายการ)`, "success");
           }
         }
       } catch (err) {
-        // Ignore transient polling errors
+        if (!silent) {
+          showToast("ไม่สามารถดึงข้อมูลล่าสุดจาก Apps Script ได้ กรุณาตรวจสอบการ Deploy", "error");
+        }
       } finally {
         isPollingSharedOrders = false;
+        if (syncBtn) {
+          syncBtn.disabled = false;
+          syncBtn.textContent = "🔄 ดึงออเดอร์ Lazada / Shopee ล่าสุด";
+        }
       }
     }
 
@@ -1042,9 +1078,18 @@
       if (!select) return;
       const current = select.value || "ALL";
       const shops = Array.from(new Set((window.state.orders || []).map(o => String(o.shopCode || "").trim()).filter(Boolean)));
-      select.innerHTML = `<option value="ALL">ทั้งหมด</option>` +
-        shops.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
-      if (shops.includes(current)) select.value = current;
+      const baseOptions = [
+        `<option value="ALL">ทั้งหมด</option>`,
+        `<option value="Lazada">Lazada (ทั้งหมด)</option>`,
+        `<option value="Shopee">Shopee (ทั้งหมด)</option>`
+      ];
+      const extraShops = shops.filter(s => s.toLowerCase() !== "lazada" && s.toLowerCase() !== "shopee");
+      select.innerHTML = baseOptions.concat(
+        extraShops.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`)
+      ).join("");
+      if (current === "ALL" || current === "Lazada" || current === "Shopee" || extraShops.includes(current)) {
+        select.value = current;
+      }
     }
 
     function parseCsvLine(line) {
