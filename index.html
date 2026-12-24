@@ -604,6 +604,43 @@
     </div>
   </div>
 
+  <!-- MODAL: นำเข้าออเดอร์ (.xlsx / .csv) -->
+  <div id="order-import-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
+    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900">📥 นำเข้าไฟล์ออเดอร์ออนไลน์ (.xlsx / .csv)</h3>
+          <p class="text-xs text-slate-500 mt-0.5">เลือกช่องทางร้านค้าและอัปโหลดไฟล์ออเดอร์ เลขออเดอร์ซ้ำจะเขียนทับรายการเดิมอัตโนมัติ</p>
+        </div>
+        <button type="button" onclick="closeOrderImportModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">เลือกช่องทางร้านค้า</label>
+            <select id="import-order-shop-select" onchange="syncImportShopChoice(this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold bg-white">
+              <option value="Lazada">Lazada</option>
+              <option value="Shopee">Shopee</option>
+              <option value="TikTok Shop">TikTok Shop</option>
+              <option value="CUSTOM">กำหนดชื่อช่องทางเอง...</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">ชื่อช่องทาง / ร้านค้า</label>
+            <input id="import-order-shop" type="text" value="Lazada" placeholder="เช่น Lazada / Shopee" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-bold" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">เลือกไฟล์ออเดอร์ (.xlsx, .xls, .csv)</label>
+          <input id="import-order-file" type="file" accept=".xlsx,.xls,.csv" onchange="handleOrderFileImport(event)" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeOrderImportModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">ปิด</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: นำเข้าไฟล์สต็อกเดียว -->
   <div id="stock-import-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
     <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-xl p-6 space-y-4">
@@ -871,6 +908,237 @@
       if (fromEl) fromEl.value = get60DayCutoffDateStr();
       if (toEl) toEl.value = new Date().toISOString().slice(0, 10);
       renderOrdersTable();
+    }
+
+    function switchTab(tabName, options = {}) {
+      const { skipAutoPull = false } = options;
+      document.querySelectorAll(".tab-panel").forEach(panel => {
+        panel.classList.toggle("hidden", panel.id !== `tab-${tabName}`);
+      });
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        const active = btn.getAttribute("data-tab") === tabName;
+        btn.classList.toggle("bg-indigo-600", active);
+        btn.classList.toggle("text-white", active);
+        btn.classList.toggle("text-slate-600", !active);
+        btn.classList.toggle("hover:bg-slate-100", !active);
+      });
+      if (tabName === "stock" && !skipAutoPull && !autoPulledLinkedStockOnce) {
+        autoPulledLinkedStockOnce = true;
+        pullLinkedStockSheet({ forceTab: false, silent: true });
+      }
+      if (tabName === "tax") {
+        renderTaxInvoicePreview();
+        renderSavedTaxTable();
+      }
+      if (tabName === "audit") {
+        renderAuditTable();
+      }
+    }
+
+    function addAuditLog(category, action, refNo, detail) {
+      window.state = window.state || {};
+      window.state.auditLogs = Array.isArray(window.state.auditLogs) ? window.state.auditLogs : [];
+      window.state.auditLogs.unshift({
+        timestamp: new Date().toISOString(),
+        operator: (window.state.sync && window.state.sync.operator) || "WMS Operator",
+        category: category || "-",
+        action: action || "-",
+        refNo: refNo || "-",
+        detail: detail || "-"
+      });
+      if (window.state.auditLogs.length > 500) {
+        window.state.auditLogs.length = 500;
+      }
+      saveStateLocal();
+      renderAuditTable();
+      updateDashboardKpis();
+    }
+
+    function updateDashboardKpis() {
+      const orders = (window.state && window.state.orders) || [];
+      const stock = (window.state && window.state.stock) || [];
+      const taxes = (window.state && window.state.taxInvoices) || [];
+      const audits = (window.state && window.state.auditLogs) || [];
+
+      const totalOrderUnits = orders.reduce((sum, o) => {
+        return sum + (o.items || []).reduce((s, it) => s + (Number(it.qty) || 0), 0);
+      }, 0);
+      const totalStockUnits = stock.reduce((sum, s) => sum + (Number(s.qty ?? s.online ?? s.ready ?? 0) || 0), 0);
+      const totalTaxAmount = taxes.reduce((sum, t) => sum + (Number(t.grandTotal) || 0), 0);
+
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setTxt("kpi-orders-count", orders.length.toLocaleString("th-TH"));
+      setTxt("kpi-orders-units", `รวม ${totalOrderUnits.toLocaleString("th-TH")} ชิ้น`);
+      setTxt("kpi-stock-count", stock.length.toLocaleString("th-TH"));
+      setTxt("kpi-stock-units", `ยอดรวม ${totalStockUnits.toLocaleString("th-TH")} ชิ้น`);
+      setTxt("kpi-tax-count", taxes.length.toLocaleString("th-TH"));
+      setTxt("kpi-tax-amount", `ยอดรวม ฿${totalTaxAmount.toLocaleString("th-TH", { minimumFractionDigits: 2 })}`);
+      setTxt("kpi-audit-count", audits.length.toLocaleString("th-TH"));
+    }
+
+    function renderOrdersTable() {
+      const tbody = document.getElementById("orders-tbody");
+      if (!tbody) return;
+      const filtered = getFilteredOrdersList();
+
+      const filteredCountEl = document.getElementById("filtered-orders-count");
+      if (filteredCountEl) filteredCountEl.textContent = String(filtered.length);
+      const selCountEl = document.getElementById("selected-orders-count");
+      if (selCountEl) selCountEl.textContent = String(selectedOrderNos.size);
+      const selSheetEl = document.getElementById("selected-for-sheet-count");
+      if (selSheetEl) selSheetEl.textContent = String(selectedOrderNos.size);
+
+      const selectAllCheckbox = document.getElementById("select-all-orders");
+      if (selectAllCheckbox) {
+        selectAllCheckbox.checked = filtered.length > 0 && filtered.every(o => selectedOrderNos.has(String(o.orderNo || "").trim()));
+      }
+
+      if (!filtered.length) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="8" class="py-10 px-4 text-center text-slate-400">
+              ไม่พบรายการออเดอร์ในช่วงวันที่หรือเงื่อนไขที่ค้นหา (ระบบจัดเก็บย้อนหลังสูงสุด 60 วัน)
+            </td>
+          </tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((o, idx) => {
+        const orderNo = String(o.orderNo || "").trim();
+        const effDate = getOrderEffectiveDateStr(o);
+        const isChecked = selectedOrderNos.has(orderNo);
+        const isSynced = Boolean(o.cloudSynced);
+        const isDup = Boolean(o.isDuplicateOverwrite);
+        const items = Array.isArray(o.items) ? o.items : [];
+        const totalUnits = items.reduce((s, it) => s + (Number(it.qty) || 0), 0);
+        const totalAmount = items.reduce((s, it) => s + ((Number(it.qty) || 0) * (Number(it.price) || 0)), 0);
+
+        const rowHighlightClass = isDup
+          ? "bg-amber-50/90 hover:bg-amber-100/70"
+          : (isSynced ? "hover:bg-slate-50/80" : "bg-rose-50/40 hover:bg-rose-50/70");
+
+        const statusBadge = isSynced
+          ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200">✓ อัปเดตข้อมูลแล้ว</span>`
+          : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-700 border border-rose-200">● รอกดอัปเดตชีต</span>`;
+
+        const dupBadge = isDup
+          ? `<div class="mt-1 inline-block px-2 py-0.5 rounded-md bg-amber-200 text-amber-950 text-[10px] font-extrabold">⚠️ เลขออเดอร์ซ้ำ (เขียนทับรายการเดิมแล้ว)</div>`
+          : "";
+
+        const itemsHtml = items.map((it, itemIdx) => `
+          <div class="flex items-center justify-between gap-2 py-1 border-b border-slate-100 last:border-b-0">
+            <div class="min-w-0">
+              <span class="font-mono font-bold text-indigo-700">${escapeHtml(it.sku || "-")}</span>
+              <span class="text-slate-700 ml-1">${escapeHtml(it.name || "-")}</span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <input type="number" min="1" value="${Number(it.qty || 1)}"
+                onchange="updateOrderItemQtyInline('${escapeHtml(orderNo)}', ${itemIdx}, this.value)"
+                class="w-16 text-center px-1.5 py-0.5 rounded-lg border border-slate-300 font-mono font-bold bg-white" />
+              <span class="text-[11px] text-slate-500 font-mono">× ฿${Number(it.price || 0).toLocaleString("th-TH", { minimumFractionDigits: 2 })}</span>
+            </div>
+          </div>`).join("");
+
+        return `
+          <tr class="${rowHighlightClass} transition align-top">
+            <td class="py-3 px-3 text-center no-print">
+              <input type="checkbox" ${isChecked ? "checked" : ""} onchange="toggleOrderSelection('${escapeHtml(orderNo)}', this.checked)" class="rounded border-slate-300" />
+              <div class="text-[10px] font-mono font-bold text-slate-400 mt-1">#${idx + 1}</div>
+            </td>
+            <td class="py-3 px-4">
+              <div class="font-mono font-extrabold text-slate-900">${escapeHtml(orderNo)}</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">วันที่: ${escapeHtml(effDate)}</div>
+              <div class="mt-1">${statusBadge}</div>
+              ${dupBadge}
+            </td>
+            <td class="py-3 px-4">
+              <span class="px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 font-bold text-[11px]">${escapeHtml(o.shopCode || "-")}</span>
+              <div class="text-[11px] text-slate-500 mt-1 break-all">${escapeHtml(o.sourceFileName || "-")}</div>
+            </td>
+            <td class="py-3 px-4">
+              <div class="font-bold text-slate-800">${escapeHtml(o.recipientName || "-")}</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">ขนส่ง: ${escapeHtml(o.courier || "-")}</div>
+              ${o.trackingNo ? `<div class="text-[11px] font-mono text-slate-600">พัสดุ: ${escapeHtml(o.trackingNo)}</div>` : ""}
+            </td>
+            <td class="py-3 px-4 min-w-[260px]">${itemsHtml}</td>
+            <td class="py-3 px-4 text-center font-mono font-extrabold text-slate-800">${totalUnits}</td>
+            <td class="py-3 px-4 text-right font-mono font-extrabold text-slate-900">฿${totalAmount.toLocaleString("th-TH", { minimumFractionDigits: 2 })}</td>
+            <td class="py-3 px-4 text-center no-print">
+              <div class="flex flex-col gap-1 items-stretch min-w-[125px]">
+                <button type="button" onclick="syncSingleOrderToCloud('${escapeHtml(orderNo)}')"
+                  class="px-2.5 py-1 rounded-lg ${isSynced ? "bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200" : "bg-emerald-600 hover:bg-emerald-700 text-white"} text-[11px] font-bold">
+                  ☁️ อัปเดตชีต
+                </button>
+                <button type="button" onclick="approveOrderStockDeduction('${escapeHtml(orderNo)}')"
+                  ${o.stockDeducted ? "disabled" : ""}
+                  class="px-2.5 py-1 rounded-lg ${o.stockDeducted ? "bg-slate-100 text-slate-400 cursor-not-allowed" : "bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200"} text-[11px] font-bold">
+                  ${o.stockDeducted ? "✓ ตัดสต็อกแล้ว" : "📦 ตัดสต็อก"}
+                </button>
+                <button type="button" onclick="prepareTaxFromOrder('${escapeHtml(orderNo)}')"
+                  class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-bold">
+                  🧾 ใบกำกับภาษี
+                </button>
+                <div class="flex gap-1">
+                  <button type="button" onclick="openEditOrderModal('${escapeHtml(orderNo)}')"
+                    class="flex-1 px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">
+                    ✏️ แก้ไข
+                  </button>
+                  <button type="button" onclick="deleteUnwantedOrder('${escapeHtml(orderNo)}')"
+                    class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold">
+                    🗑️
+                  </button>
+                </div>
+              </div>
+            </td>
+          </tr>`;
+      }).join("");
+    }
+
+    function toggleSelectStockSku(sku, checked) {
+      const key = String(sku || "").trim();
+      if (!key) return;
+      if (checked) selectedStockSkus.add(key);
+      else selectedStockSkus.delete(key);
+      const countSpan = document.getElementById("selected-stock-count");
+      if (countSpan) countSpan.textContent = String(selectedStockSkus.size);
+    }
+
+    function toggleSelectAllStock(checked) {
+      const brandFilter = (document.getElementById("stock-brand-filter") || {}).value || "ALL";
+      const query = String((document.getElementById("stock-search-input") || {}).value || "").trim().toLowerCase();
+      const visible = (window.state.stock || []).filter(item => {
+        if (brandFilter !== "ALL" && String(item.brand || "").trim() !== brandFilter) return false;
+        if (!query) return true;
+        return [item.sku, item.barcode, item.name, item.brand].some(v => String(v || "").toLowerCase().includes(query));
+      });
+      visible.forEach(item => {
+        const key = String(item.sku || item.code || "").trim();
+        if (!key) return;
+        if (checked) selectedStockSkus.add(key);
+        else selectedStockSkus.delete(key);
+      });
+      renderStockTable();
+    }
+
+    function updateStockQtyDirect(sku, newVal) {
+      const qty = Math.max(0, parseInt(newVal, 10) || 0);
+      const item = (window.state.stock || []).find(s => String(s.sku || s.code) === String(sku));
+      if (!item) return;
+      const before = Number(item.qty ?? item.online ?? item.ready ?? 0);
+      item.qty = qty;
+      item.online = qty;
+      item.ready = qty;
+      saveStateLocal();
+      renderStockTable();
+      updateDashboardKpis();
+      addAuditLog("คลังสต็อก", "แก้ไขจำนวนสต็อก", sku, `${before} → ${qty}`);
+    }
+
+    function adjustStockDelta(sku, delta) {
+      const item = (window.state.stock || []).find(s => String(s.sku || s.code) === String(sku));
+      if (!item) return;
+      const current = Number(item.qty ?? item.online ?? item.ready ?? 0);
+      updateStockQtyDirect(sku, Math.max(0, current + Number(delta || 0)));
     }
 
     function getFilteredOrdersList() {
@@ -1548,209 +1816,39 @@
 
       tbody.innerHTML = filtered.map(item => {
         const sku = String(item.sku || item.code || "");
+        const barcode = String(item.barcode || "");
         const qty = Number(item.qty ?? item.online ?? item.ready ?? 0);
+        const price = Number(item.price || 0);
         const isChecked = selectedStockSkus.has(sku);
+        const qtyBadgeClass = qty > 5
+          ? "text-emerald-700 bg-emerald-50 border-emerald-200"
+          : (qty > 0 ? "text-amber-700 bg-amber-50 border-amber-200" : "text-rose-700 bg-rose-50 border-rose-200");
         return `
           <tr class="hover:bg-slate-50/80 transition">
             <td class="py-3 px-3 text-center no-print">
               <input type="checkbox" ${isChecked ? "checked" : ""} onchange="toggleSelectStockSku('${escapeHtml(sku)}', this.checked)" class="rounded border-slate-300" />
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-x-auto">
-        <table class="w-full text-left border-collapse">
-          <thead>
-            <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-600 uppercase">
-              <th class="py-3 px-3 text-center no-print w-10">
-                <input id="select-all-orders" type="checkbox" onchange="toggleSelectAllOrders(this.checked)" class="rounded border-slate-300" />
-              </th>
-              <th class="py-3 px-2 text-center w-14">ลำดับ</th>
-              <th class="py-3 px-4">เลขที่ออเดอร์</th>
-              <th class="py-3 px-4">ร้านค้า / ชื่อไฟล์ Drive</th>
-              <th class="py-3 px-4">ผู้รับ / ขนส่ง</th>
-              <th class="py-3 px-4">รายการสินค้า & แก้ไขจำนวน</th>
-              <th class="py-3 px-4 text-center">รวมชิ้น</th>
-              <th class="py-3 px-4 text-right">ยอดรวม</th>
-              <th class="py-3 px-4 text-center no-print">จัดการ</th>
-            </tr>
-          </thead>
-          <tbody id="orders-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
-        </table>
-      </div>
             </td>
-          </tr>`;
-      }).join("");
-    }
-
-    function toggleSelectStockSku(sku, checked) {
-      if (checked) selectedStockSkus.add(sku);
-      else selectedStockSkus.delete(sku);
-      const countSpan = document.getElementById("selected-stock-count");
-      if (countSpan) countSpan.textContent = String(selectedStockSkus.size);
-    }
-
-    function toggleSelectAllStock(checked) {
-      if (checked) {
-        (window.state.stock || []).forEach(s => {
-          const sku = String(s.sku || s.code || "");
-          if (sku) selectedStockSkus.add(sku);
-        });
-      } else {
-        selectedStockSkus.clear();
-      }
-      renderStockTable();
-    }
-
-    function updateStockQtyDirect(sku, newVal) {
-      const qty = Math.max(0, parseInt(newVal, 10) || 0);
-      const item = (window.state.stock || []).find(s => String(s.sku || s.code) === String(sku));
-      if (!item) return;
-      const before = Number(item.qty ?? item.online ?? 0);
-      item.qty = qty;
-      item.ready = qty;
-      item.online = qty;
-      saveStateLocal();
-      renderStockTable();
-      updateDashboardKpis();
-      addAuditLog("คลังสต็อก", "แก้ไขจำนวนสินค้า", sku, `${item.name}: ${before} → ${qty}`);
-    }
-
-    function adjustStockDelta(sku, delta) {
-      const item = (window.state.stock || []).find(s => String(s.sku || s.code) === String(sku));
-      if (!item) return;
-      const before = Number(item.qty ?? item.online ?? 0);
-      updateStockQtyDirect(sku, Math.max(0, before + delta));
-    }
-
-    function switchTab(tabName, opts = {}) {
-      document.querySelectorAll(".tab-panel").forEach(panel => {
-        panel.classList.toggle("hidden", panel.id !== `tab-${tabName}`);
-      });
-      document.querySelectorAll(".tab-btn").forEach(btn => {
-        const active = btn.getAttribute("data-tab") === tabName;
-        btn.className = active
-          ? "tab-btn px-4 py-2 rounded-xl text-sm font-bold bg-indigo-600 text-white"
-          : "tab-btn px-4 py-2 rounded-xl text-sm font-bold text-slate-600 hover:bg-slate-100";
-      });
-      if (tabName === "stock") {
-        renderBrandFilterOptions();
-        renderStockTable();
-        if (!opts.skipAutoPull && (!window.state.stock || window.state.stock.length === 0 || !autoPulledLinkedStockOnce)) {
-          autoPulledLinkedStockOnce = true;
-          pullLinkedStockSheet({ forceTab: false, silent: false });
-        }
-      } else if (tabName === "orders") {
-        renderShopFilterOptions();
-        renderOrdersTable();
-      } else if (tabName === "tax") {
-        renderTaxInvoicePreview();
-        renderSavedTaxTable();
-      } else if (tabName === "audit") {
-        renderAuditTable();
-      }
-    }
-
-    function updateDashboardKpis() {
-      const orders = window.state.orders || [];
-      const stock = window.state.stock || [];
-      const taxes = window.state.taxInvoices || [];
-      const audits = window.state.auditLogs || [];
-
-      const orderUnits = orders.reduce((sum, o) => sum + (o.items || []).reduce((s, it) => s + Number(it.qty || 0), 0), 0);
-      const stockUnits = stock.reduce((sum, s) => sum + Number(s.qty ?? s.online ?? s.ready ?? 0), 0);
-      const taxAmount = taxes.reduce((sum, t) => sum + Number(t.grandTotal || 0), 0);
-
-      const selSheetBadge = document.getElementById("selected-for-sheet-count");
-      if (selSheetBadge) selSheetBadge.textContent = String(selectedOrderNos.size);
-
-      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-      setTxt("kpi-orders-count", orders.length.toLocaleString("th-TH"));
-      setTxt("kpi-orders-units", `รวม ${orderUnits.toLocaleString("th-TH")} ชิ้น`);
-      setTxt("kpi-stock-count", stock.length.toLocaleString("th-TH"));
-      setTxt("kpi-stock-units", `ยอดรวม ${stockUnits.toLocaleString("th-TH")} ชิ้น`);
-      setTxt("kpi-tax-count", taxes.length.toLocaleString("th-TH"));
-      setTxt("kpi-tax-amount", `ยอดรวม ฿${taxAmount.toLocaleString("th-TH", { minimumFractionDigits: 2 })}`);
-      setTxt("kpi-audit-count", audits.length.toLocaleString("th-TH"));
-    }
-
-    function addAuditLog(category, action, refNo, detail) {
-      window.state.auditLogs = window.state.auditLogs || [];
-      window.state.auditLogs.unshift({
-        id: `AUD-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        timestamp: new Date().toISOString(),
-        dateOnly: new Date().toISOString().slice(0, 10),
-        operator: (window.state.sync && window.state.sync.operator) || "WMS Operator",
-        category,
-        action,
-        refNo,
-        detail
-      });
-      saveStateLocal();
-      updateDashboardKpis();
-    }
-
-    function renderOrdersTable() {
-      const tbody = document.getElementById("orders-tbody");
-      if (!tbody) return;
-      initOrClampOrderDateFilters();
-      const filtered = getFilteredOrdersList();
-      const filteredCountEl = document.getElementById("filtered-orders-count");
-      if (filteredCountEl) filteredCountEl.textContent = String(filtered.length);
-      const selCountEl = document.getElementById("selected-orders-count");
-      if (selCountEl) selCountEl.textContent = String(selectedOrderNos.size);
-      const selSheetEl = document.getElementById("selected-for-sheet-count");
-      if (selSheetEl) selSheetEl.textContent = String(selectedOrderNos.size);
-
-      if (!filtered.length) {
-        tbody.innerHTML = `<tr><td colspan="9" class="py-10 text-center text-slate-400">ยังไม่มีรายการออเดอร์ในช่วงวันที่ที่เลือก (ดูย้อนหลังได้สูงสุด 60 วัน)</td></tr>`;
-        return;
-      }
-      tbody.innerHTML = filtered.map((o, rowIdx) => {
-        const items = o.items || [];
-        const units = items.reduce((s, i) => s + Number(i.qty || 0), 0);
-        const total = items.reduce((s, i) => s + Number(i.qty || 0) * Number(i.price || 0), 0);
-        const rowOrderRank = rowIdx + 1;
-        const seqDisplay = Number(o.seqNo || 0) > 0 ? `#${Number(o.seqNo)}` : "";
-        const effDate = getOrderEffectiveDateStr(o);
-        const isDuplicateOverwrite = Boolean(o.isDuplicateOverwrite);
-        const rowHighlightClass = isDuplicateOverwrite
-          ? "bg-amber-50/90 hover:bg-amber-100/80 border-l-4 border-l-amber-500"
-          : "hover:bg-slate-50";
-        return `
-          <tr class="${rowHighlightClass}">
-            <td class="py-3 px-3 text-center no-print"><input type="checkbox" ${selectedOrderNos.has(o.orderNo) ? "checked" : ""} onchange="toggleOrderSelection('${escapeHtml(o.orderNo)}', this.checked)" /></td>
-            <td class="py-3 px-2 text-center font-mono font-extrabold text-slate-700">
-              <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-slate-100 text-slate-800 text-xs">${rowOrderRank}</span>
+            <td class="py-3 px-4 font-mono font-bold text-slate-800">
+              <div>${escapeHtml(sku)}</div>
+              ${barcode && barcode !== sku ? `<div class="text-[11px] font-normal text-slate-400">บาร์โค้ด: ${escapeHtml(barcode)}</div>` : ""}
             </td>
-            <td class="py-3 px-4 font-mono font-bold text-indigo-700">
-              ${seqDisplay ? `<span class="text-[11px] text-slate-400 mr-1">${escapeHtml(seqDisplay)}</span>` : ""}${escapeHtml(o.orderNo)}
-              ${isDuplicateOverwrite ? `<span class="ml-1.5 px-2 py-0.5 rounded-md bg-amber-200 text-amber-900 font-sans text-[10px] font-extrabold">⚠️ เลขออเดอร์ซ้ำ (เขียนทับรายการเดิมแล้ว)</span>` : ""}
-              <div class="text-[11px] font-sans font-normal text-slate-400">วันที่ ${escapeHtml(effDate)}</div>
+            <td class="py-3 px-4 font-semibold text-slate-900">${escapeHtml(item.name || "-")}</td>
+            <td class="py-3 px-4">
+              ${item.brand ? `<span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 font-bold text-[11px]">${escapeHtml(item.brand)}</span>` : `<span class="text-slate-400">-</span>`}
             </td>
-            <td class="py-3 px-4"><div class="font-bold">${escapeHtml(o.shopCode || "-")}</div><div class="text-[11px] text-slate-400">${escapeHtml(o.sourceFileName || "")}</div></td>
-            <td class="py-3 px-4"><div>${escapeHtml(o.recipientName || "-")}</div><div class="text-[11px] text-slate-400">${escapeHtml(o.courier || "")} ${escapeHtml(o.trackingNo || "")}</div></td>
-            <td class="py-3 px-4 space-y-1">
-              ${items.map((it, idx) => `
-                <div class="flex items-center gap-1.5 text-[11px]">
-                  <span class="font-mono font-bold">${escapeHtml(it.sku)}</span>:
-                  <span class="truncate max-w-[180px]" title="${escapeHtml(it.name)}">${escapeHtml(it.name)}</span>
-                  <span>×</span>
-                  <input type="number" min="1" value="${Number(it.qty || 1)}"
-                    onchange="updateOrderItemQtyInline('${escapeHtml(o.orderNo)}', ${idx}, this.value)"
-                    class="w-16 text-center px-1.5 py-0.5 rounded-lg border border-slate-300 font-bold text-indigo-700 bg-indigo-50/40" />
-                </div>
-              `).join("")}
+            <td class="py-3 px-4 text-right font-mono font-semibold text-slate-700">
+              ${price.toLocaleString("th-TH", { minimumFractionDigits: 2 })}
             </td>
-            <td class="py-3 px-4 text-center font-bold">${units}</td>
-            <td class="py-3 px-4 text-right font-mono font-bold">${total.toLocaleString("th-TH", { minimumFractionDigits: 2 })}</td>
+            <td class="py-3 px-4 text-center">
+              <input type="number" min="0" value="${qty}"
+                onchange="updateStockQtyDirect('${escapeHtml(sku)}', this.value)"
+                class="w-24 text-center px-2 py-1 rounded-xl border font-mono font-extrabold ${qtyBadgeClass}" />
+            </td>
             <td class="py-3 px-4 text-center no-print">
-              <div class="inline-flex flex-wrap items-center justify-center gap-1">
-                ${o.cloudSynced
-                  ? `<span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 border border-emerald-400 font-extrabold">✓ อัปเดตข้อมูลแล้ว</span>`
-                  : `<button type="button" onclick="syncSingleOrderToCloud('${escapeHtml(o.orderNo)}')" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white border border-rose-700 font-extrabold" title="ยังไม่ได้กดอัปเดตชีต — คลิกเพื่ออัปเดตเฉพาะออเดอร์นี้">● ยังไม่อัปเดตชีต (อัปเดตออเดอร์นี้)</button>`}
-                ${o.stockDeducted
-                  ? `<span class="px-2 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold">✓ ตัดสต็อกแล้ว</span>`
-                  : `<button type="button" onclick="approveOrderStockDeduction('${escapeHtml(o.orderNo)}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">อนุมัติตัดสต็อก</button>`}
-                <button type="button" onclick="openEditOrderModal('${escapeHtml(o.orderNo)}')" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold">แก้ไข</button>
-                <button type="button" onclick="prepareTaxFromOrder('${escapeHtml(o.orderNo)}')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold">ออกใบกำกับ</button>
-                <button type="button" onclick="deleteUnwantedOrder('${escapeHtml(o.orderNo)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold">ลบออก</button>
+              <div class="inline-flex items-center gap-1">
+                <button type="button" onclick="adjustStockDelta('${escapeHtml(sku)}', -1)" class="w-7 h-7 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-extrabold">-1</button>
+                <button type="button" onclick="adjustStockDelta('${escapeHtml(sku)}', 1)" class="w-7 h-7 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-extrabold">+1</button>
+                <button type="button" onclick="adjustStockDelta('${escapeHtml(sku)}', 10)" class="px-2 h-7 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 font-bold text-[11px]">+10</button>
               </div>
             </td>
           </tr>`;
